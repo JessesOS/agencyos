@@ -187,20 +187,47 @@ agency-os/
 **Navigation:**
 - `app/index.html` — updated sidebar with Operations section linking to all Sprint 2 pages
 
+### Sprint 3 — Demo Ready (Completed)
+*Goal: Make AgencyOS demo-ready for a 10-minute presentation to Rich at RT Digital.*
+
+**Demo assets:**
+- `app/demo.html` — demo landing page with hero stats, suggested demo flow, and links to all key assets
+- `docs/demo-script-for-rich.md` — full 10-minute demo script with opening framing, walkthrough notes, objection responses, and closing line
+
+**Strategy and planning:**
+- `docs/business-case.md` — current pain points, expected benefits, MVP vs future vision, risks of overbuilding, 30-day rollout
+- `docs/sprint-3-roadmap.md` — 7-day, 30-day, and 90-day plan; what to integrate first, what to leave; success metrics
+
 ---
 
-## Next Recommended Sprint (Sprint 3)
+## How to Run the Demo
 
-**Theme: Workflow Automation + Real Data Connections**
+**Setup (2 minutes before):**
+1. Open `app/demo.html` in a browser — this is the start point
+2. Open `app/index.html` in a second tab
+3. Open `app/client-command-center.html` in a third tab
+4. Read `docs/demo-script-for-rich.md` — especially the opening framing and objection responses
 
-Suggested focus areas:
+**Presentation flow:**
+1. **`app/demo.html`** — introduce what AgencyOS is and the demo structure (30 sec)
+2. **`app/index.html`** — alert banner, KPIs, client health table, AI recommendations (2 min)
+3. **`app/client-command-center.html`** — click Pristine first (at-risk), then Sharp Edge (expansion), then Breezy (best performer) (3 min)
+4. Explain the daily workflow rhythm and GHL readiness approach verbally (2 min)
+5. Business case and next steps conversation (2.5 min)
 
-1. **GHL API connection (Phase 2)** — connect Breezy Air sub-account first; pull lead count, open conversations, automation status live into the dashboard
-2. **Meta API connection** — pull real campaign CPL and spend into client cards
-3. **Agent prompts as runnable scripts** — wrap CEO Briefing and Client Risk agents in simple scripts that read from JSON and output to a file
-4. **SOPs** — create SOPs for GHL onboarding, Meta campaign launch, monthly reporting
-5. **Playbooks** — client onboarding playbook (step-by-step, day-by-day for the first 21 days)
-6. **Daily review page** — build `app/daily-review.html` as an interactive checklist with today's priorities, EOD capture, and decision log
+**Total: ~10 minutes**
+
+---
+
+## Next Recommended Sprint (Sprint 4)
+
+**Theme: SOPs, Playbooks, and First Live Data**
+
+1. **Client onboarding SOP** — day-by-day checklist from contract signed to campaign live, runnable by any team member
+2. **Monthly reporting SOP** — step-by-step report generation anyone can run without Jesse
+3. **GHL API connection pilot** — Breezy Air sub-account first; validate live data in dashboard
+4. **`app/daily-review.html`** — interactive daily checklist with priority capture, EOD log, and decision tracker
+5. **Database reactivation playbook** — end-to-end process doc for this high-value one-time offer
 
 ---
 
@@ -221,6 +248,7 @@ agency-os/
 ├── agents/                      — AI agent specifications
 ├── playbooks/                   — step-by-step execution playbooks
 ├── app/                         — dashboard and interface files
+│   ├── demo.html                — demo landing page
 │   ├── index.html               — command center
 │   └── client-command-center.html
 └── sample-data/                 — mock data for demos

@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgencyOS — Demo</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --surface: #161a23;
+      --surface-2: #1e2330;
+      --surface-3: #252b3a;
+      --border: #2a3047;
+      --accent: #4f7cff;
+      --accent-dim: rgba(79, 124, 255, 0.12);
+      --accent-glow: rgba(79, 124, 255, 0.25);
+      --green: #22c55e;
+      --green-dim: rgba(34, 197, 94, 0.12);
+      --yellow: #f59e0b;
+      --yellow-dim: rgba(245, 158, 11, 0.12);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.12);
+      --purple: #a855f7;
+      --purple-dim: rgba(168, 85, 247, 0.12);
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --text-dim: #94a3b8;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ── Hero ── */
+    .hero {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 72px 28px 40px;
+      text-align: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(79,124,255,0.25);
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 22px;
+    }
+
+    .hero-title {
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      margin-bottom: 16px;
+      background: linear-gradient(135deg, #e2e8f0 0%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-title span {
+      background: linear-gradient(135deg, var(--accent) 0%, #7c9fff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .hero-sub {
+      font-size: 17px;
+      color: var(--text-dim);
+      max-width: 540px;
+      margin: 0 auto 32px;
+      line-height: 1.65;
+    }
+
+    .hero-meta {
+      display: flex;
+      justify-content: center;
+      gap: 24px;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 48px;
+    }
+
+    .hero-meta-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .hero-meta-item .dot {
+      width: 5px; height: 5px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    /* ── Stats bar ── */
+    .stats-bar {
+      display: flex;
+      justify-content: center;
+      gap: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      max-width: 700px;
+      margin: 0 auto 64px;
+      overflow: hidden;
+    }
+
+    .stat-item {
+      flex: 1;
+      padding: 18px 20px;
+      text-align: center;
+      border-right: 1px solid var(--border);
+    }
+
+    .stat-item:last-child { border-right: none; }
+
+    .stat-val {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    /* ── Section ── */
+    .section {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 0 28px 64px;
+    }
+
+    .section-header {
+      margin-bottom: 20px;
+    }
+
+    .section-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+
+    .section-title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+
+    /* ── Primary cards (large) ── */
+    .primary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+
+    .primary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: all 0.18s;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .primary-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: transparent;
+      transition: background 0.18s;
+    }
+
+    .primary-card:hover {
+      border-color: rgba(79,124,255,0.4);
+      background: var(--surface-2);
+      transform: translateY(-1px);
+    }
+
+    .primary-card:hover::before {
+      background: var(--accent);
+    }
+
+    .primary-card.featured {
+      border-color: rgba(79,124,255,0.35);
+      background: linear-gradient(145deg, #161a23 0%, #1a2035 100%);
+    }
+
+    .primary-card.featured::before {
+      background: linear-gradient(90deg, var(--accent), #7c9fff);
+    }
+
+    .card-icon-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .card-icon {
+      width: 44px; height: 44px;
+      border-radius: 11px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+
+    .card-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 20px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .badge-start { background: var(--accent); color: white; }
+    .badge-demo { background: var(--green-dim); color: var(--green); border: 1px solid rgba(34,197,94,0.3); }
+    .badge-doc { background: var(--surface-3); color: var(--text-muted); }
+    .badge-workflow { background: var(--yellow-dim); color: var(--yellow); border: 1px solid rgba(245,158,11,0.3); }
+    .badge-plan { background: var(--purple-dim); color: var(--purple); border: 1px solid rgba(168,85,247,0.3); }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--text-dim);
+      line-height: 1.55;
+    }
+
+    .card-arrow {
+      font-size: 16px;
+      color: var(--text-muted);
+      transition: all 0.15s;
+      margin-top: auto;
+      align-self: flex-end;
+    }
+
+    .primary-card:hover .card-arrow {
+      color: var(--accent);
+      transform: translateX(3px);
+    }
+
+    /* ── Secondary cards (smaller) ── */
+    .secondary-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .secondary-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: all 0.18s;
+      cursor: pointer;
+    }
+
+    .secondary-card:hover {
+      border-color: rgba(79,124,255,0.3);
+      background: var(--surface-2);
+    }
+
+    .secondary-icon {
+      font-size: 18px;
+      margin-bottom: 2px;
+    }
+
+    .secondary-title {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .secondary-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      max-width: 860px;
+      margin: 0 auto 32px;
+      padding: 0 28px;
+      border: none;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── Demo flow ── */
+    .demo-flow {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+    }
+
+    .flow-steps {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      flex-wrap: wrap;
+    }
+
+    .flow-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border-radius: 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-decoration: none;
+      color: var(--text-dim);
+    }
+
+    .flow-step:hover { background: var(--surface-3); color: var(--text); }
+    .flow-step.active { background: var(--accent-dim); color: var(--accent); }
+
+    .flow-step .step-num {
+      width: 20px; height: 20px;
+      background: var(--surface-3);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .flow-step.active .step-num { background: var(--accent); color: white; }
+
+    .flow-arrow {
+      color: var(--border);
+      font-size: 14px;
+      padding: 0 4px;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 24px 28px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid var(--border);
+    }
+
+    .footer-left { font-size: 12px; color: var(--text-muted); }
+    .footer-left strong { color: var(--text); }
+
+    .footer-right {
+      display: flex;
+      gap: 16px;
+      font-size: 12px;
+    }
+
+    .footer-link {
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+
+    .footer-link:hover { color: var(--text); }
+
+    /* ── Tooltip-style note ── */
+    .tip-banner {
+      background: linear-gradient(135deg, rgba(79,124,255,0.08) 0%, rgba(79,124,255,0.04) 100%);
+      border: 1px solid rgba(79,124,255,0.2);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .tip-banner .tip-icon { font-size: 14px; flex-shrink: 0; }
+    .tip-banner strong { color: var(--accent); }
+  </style>
+</head>
+<body>
+
+  <!-- ── Hero ── -->
+  <div class="hero">
+    <div class="hero-eyebrow">
+      <span>●</span> Sprint 3 · Demo Ready
+    </div>
+    <h1 class="hero-title">
+      The operating system<br>for <span>RT Digital</span>
+    </h1>
+    <p class="hero-sub">
+      AgencyOS turns scattered client knowledge, GHL builds, Meta campaigns, and team workflows into one coherent system — so the agency can scale without chaos.
+    </p>
+    <div class="hero-meta">
+      <span class="hero-meta-item"><span class="dot"></span> 6 active clients</span>
+      <span class="hero-meta-item"><span class="dot" style="background:var(--accent)"></span> $23.1K MRR</span>
+      <span class="hero-meta-item"><span class="dot" style="background:var(--yellow)"></span> 1 at-risk account</span>
+      <span class="hero-meta-item"><span class="dot" style="background:var(--purple)"></span> 2 expansion opportunities</span>
+    </div>
+
+    <!-- Stats bar -->
+    <div class="stats-bar">
+      <div class="stat-item">
+        <div class="stat-val">2</div>
+        <div class="stat-lbl">Sprints Built</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">39</div>
+        <div class="stat-lbl">Files</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">6</div>
+        <div class="stat-lbl">AI Agents</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">5</div>
+        <div class="stat-lbl">Workflows</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-val">10</div>
+        <div class="stat-lbl">Min Demo</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Demo Flow ── -->
+  <div class="section" style="padding-bottom: 32px;">
+    <div class="demo-flow">
+      <div style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.8px;margin-bottom:12px;">Suggested demo order →</div>
+      <div class="flow-steps">
+        <a class="flow-step active" href="#">
+          <span class="step-num">1</span> Start Here (this page)
+        </a>
+        <span class="flow-arrow">→</span>
+        <a class="flow-step" href="index.html">
+          <span class="step-num">2</span> Command Center
+        </a>
+        <span class="flow-arrow">→</span>
+        <a class="flow-step" href="client-command-center.html">
+          <span class="step-num">3</span> Client Deep Dives
+        </a>
+        <span class="flow-arrow">→</span>
+        <a class="flow-step" href="#">
+          <span class="step-num">4</span> Daily Workflow
+        </a>
+        <span class="flow-arrow">→</span>
+        <a class="flow-step" href="#">
+          <span class="step-num">5</span> GHL Readiness
+        </a>
+        <span class="flow-arrow">→</span>
+        <a class="flow-step" href="#">
+          <span class="step-num">6</span> Business Case
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Primary: Live Interfaces ── -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-label">Live Interfaces</div>
+      <div class="section-title">Start here for the demo</div>
+    </div>
+
+    <div class="tip-banner">
+      <span class="tip-icon">💡</span>
+      <span>Open the <strong>Command Center</strong> first, then the <strong>Client Command Center</strong>. These two pages tell the whole story in under 5 minutes.</span>
+    </div>
+
+    <div class="primary-grid">
+      <a class="primary-card featured" href="index.html">
+        <div class="card-icon-row">
+          <div class="card-icon" style="background: var(--accent-dim); font-size:22px;">⌂</div>
+          <span class="card-badge badge-start">Start Here</span>
+        </div>
+        <div>
+          <div class="card-title">Command Center</div>
+          <div class="card-desc">The daily dashboard. KPIs, client health, active campaigns, sales pipeline, AI recommendations, and department cards — everything visible in one view.</div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+
+      <a class="primary-card" href="client-command-center.html">
+        <div class="card-icon-row">
+          <div class="card-icon" style="background: var(--green-dim); font-size:22px;">◎</div>
+          <span class="card-badge badge-demo">Demo Key</span>
+        </div>
+        <div>
+          <div class="card-title">Client Command Center</div>
+          <div class="card-desc">Per-client deep dive. Stage indicator, health score, GHL + Meta status, open tasks, AI recommendations, suggested messages. Click Pristine first — it's the most compelling demo.</div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+    </div>
+
+  </div>
+
+  <!-- ── Secondary: Docs + Workflows ── -->
+  <div class="section" style="padding-top:0;">
+    <div class="section-header">
+      <div class="section-label">Documentation & Workflows</div>
+      <div class="section-title">For reference during and after the demo</div>
+    </div>
+
+    <div class="secondary-grid">
+
+      <a class="secondary-card" href="../docs/demo-script-for-rich.md">
+        <div class="secondary-icon">🎯</div>
+        <div class="secondary-title">Demo Script</div>
+        <div class="secondary-desc">10-minute structure, opening framing, objection responses, and closing line. Read before presenting.</div>
+        <span class="card-badge badge-doc" style="width:fit-content;margin-top:4px;">10 min read</span>
+      </a>
+
+      <a class="secondary-card" href="../docs/business-case.md">
+        <div class="secondary-icon">📊</div>
+        <div class="secondary-title">Business Case</div>
+        <div class="secondary-desc">Why AgencyOS exists, what it solves, expected benefits, MVP vs future vision, and 30-day rollout plan.</div>
+        <span class="card-badge badge-doc" style="width:fit-content;margin-top:4px;">Reference</span>
+      </a>
+
+      <a class="secondary-card" href="../docs/sprint-3-roadmap.md">
+        <div class="secondary-icon">🗺️</div>
+        <div class="secondary-title">Sprint 3 Roadmap</div>
+        <div class="secondary-desc">7-day, 30-day, and 90-day plan. What to integrate first, what not to integrate yet, and success metrics.</div>
+        <span class="card-badge badge-plan" style="width:fit-content;margin-top:4px;">Planning</span>
+      </a>
+
+      <a class="secondary-card" href="../workflows/daily-agency-review.md">
+        <div class="secondary-icon">◷</div>
+        <div class="secondary-title">Daily Review Workflow</div>
+        <div class="secondary-desc">Morning scan, during-day updates, EOD review. Step-by-step — anyone on the team can run this.</div>
+        <span class="card-badge badge-workflow" style="width:fit-content;margin-top:4px;">Workflow</span>
+      </a>
+
+      <a class="secondary-card" href="../docs/ghl-readiness-checklist.md">
+        <div class="secondary-icon">⚙</div>
+        <div class="secondary-title">GHL Readiness Checklist</div>
+        <div class="secondary-desc">Phase 1 manual standards. Phase 2 API pre-conditions. What syncs, what doesn't, and when to connect.</div>
+        <span class="card-badge badge-doc" style="width:fit-content;margin-top:4px;">Integration</span>
+      </a>
+
+      <a class="secondary-card" href="../docs/active-client-pipeline.md">
+        <div class="secondary-icon">↻</div>
+        <div class="secondary-title">Active Client Pipeline</div>
+        <div class="secondary-desc">10 lifecycle stages, health scoring logic, blocker tracking, escalation triggers, and daily review format.</div>
+        <span class="card-badge badge-doc" style="width:fit-content;margin-top:4px;">Reference</span>
+      </a>
+
+    </div>
+  </div>
+
+  <!-- ── Agent Specs ── -->
+  <div class="section" style="padding-top:0;">
+    <div class="section-header">
+      <div class="section-label">AI Agents</div>
+      <div class="section-title">Ready to deploy when you are</div>
+    </div>
+
+    <div class="secondary-grid">
+      <a class="secondary-card" href="../agents/ceo-briefing-agent.md">
+        <div class="secondary-icon">✦</div>
+        <div class="secondary-title">CEO Briefing Agent</div>
+        <div class="secondary-desc">Daily morning briefing — priorities, alerts, pipeline, and one strategic recommendation. 400 words, 2 minutes.</div>
+      </a>
+      <a class="secondary-card" href="../agents/client-risk-agent.md">
+        <div class="secondary-icon">⚠️</div>
+        <div class="secondary-title">Client Risk Agent</div>
+        <div class="secondary-desc">Weekly scan across all clients. Health scores, risk flags, specific recommended actions per at-risk account.</div>
+      </a>
+      <a class="secondary-card" href="../agents/cs-reply-agent.md">
+        <div class="secondary-icon">💬</div>
+        <div class="secondary-title">CS Reply Agent</div>
+        <div class="secondary-desc">Drafts client responses with tone matching, churn signal detection, and suggested follow-up action.</div>
+      </a>
+      <a class="secondary-card" href="../agents/ghl-troubleshooting-agent.md">
+        <div class="secondary-icon">🔧</div>
+        <div class="secondary-title">GHL Troubleshooting Agent</div>
+        <div class="secondary-desc">Diagnoses GHL issues — automations, forms, pixels, AI agents, calendars. Numbered fix steps + escalation triggers.</div>
+      </a>
+      <a class="secondary-card" href="../agents/campaign-strategy-agent.md">
+        <div class="secondary-icon">📣</div>
+        <div class="secondary-title">Campaign Strategy Agent</div>
+        <div class="secondary-desc">Full Meta Ads strategy from a client brief — audiences, creative concepts, copy angles, 30-day optimisation plan.</div>
+      </a>
+      <a class="secondary-card" href="../agents/prospecting-agent.md">
+        <div class="secondary-icon">↗</div>
+        <div class="secondary-title">Prospecting Agent</div>
+        <div class="secondary-desc">5-step personalised outreach sequences for tradies and home services. Discovery call script + objection responses.</div>
+      </a>
+    </div>
+  </div>
+
+  <!-- ── What's Next ── -->
+  <div class="section" style="padding-top:0;">
+    <div class="section-header">
+      <div class="section-label">What's Next</div>
+      <div class="section-title">Sprint 3 focus areas</div>
+    </div>
+
+    <div class="primary-grid">
+      <div class="primary-card" style="cursor:default;">
+        <div class="card-icon-row">
+          <div class="card-icon" style="background: var(--yellow-dim);">📋</div>
+          <span class="card-badge badge-workflow">7 Days</span>
+        </div>
+        <div>
+          <div class="card-title">SOPs: Onboarding + Reporting</div>
+          <div class="card-desc">Document the client onboarding process step-by-step and build the monthly reporting SOP — so any team member can run them without Jesse.</div>
+        </div>
+      </div>
+
+      <div class="primary-card" style="cursor:default;">
+        <div class="card-icon-row">
+          <div class="card-icon" style="background: var(--purple-dim);">⚡</div>
+          <span class="card-badge badge-plan">30 Days</span>
+        </div>
+        <div>
+          <div class="card-title">GHL API Connection</div>
+          <div class="card-desc">Connect Breezy Air sub-account as a pilot. Pull lead count, open conversations, and automation status live into the dashboard. Validate, then roll out to all accounts.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Footer ── -->
+  <footer class="footer">
+    <div class="footer-left">
+      <strong>AgencyOS</strong> · RT Digital · Built with Claude
+    </div>
+    <div class="footer-right">
+      <a class="footer-link" href="index.html">Command Center</a>
+      <a class="footer-link" href="client-command-center.html">Client Center</a>
+      <a class="footer-link" href="../README.md">README</a>
+      <a class="footer-link" href="../CLAUDE.md">CLAUDE.md</a>
+    </div>
+  </footer>
+
+</body>
+</html>
