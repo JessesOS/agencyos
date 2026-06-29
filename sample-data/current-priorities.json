@@ -1,0 +1,98 @@
+{
+  "date": "2026-06-30",
+  "week": "Week 26",
+  "day_label": "Monday",
+  "top_priorities": [
+    {
+      "rank": 1,
+      "type": "urgent",
+      "title": "Call Karen — Pristine Property Services",
+      "detail": "Client at risk. CPL 4x target. Frustrated message sent Jun 14. Contract renews Jul 24. Personal call from Jesse required today.",
+      "owner": "Jesse",
+      "client_id": "cli_003",
+      "category": "customer_success"
+    },
+    {
+      "rank": 2,
+      "type": "normal",
+      "title": "Send proposal to ProClean Commercial",
+      "detail": "Discovery call done. $3,000/mo opportunity. Proposal should have gone yesterday. Every day increases drop-off risk.",
+      "owner": "Jesse",
+      "client_id": null,
+      "category": "sales"
+    },
+    {
+      "rank": 3,
+      "type": "normal",
+      "title": "Follow-up call — Precision Concrete Co",
+      "detail": "Proposal sent Jun 24. 65% probability. $4,500/mo. Deadline noted: Jun 30 follow-up.",
+      "owner": "Jesse",
+      "client_id": null,
+      "category": "sales"
+    },
+    {
+      "rank": 4,
+      "type": "normal",
+      "title": "Check-in message to Ace Plumbing & Gas",
+      "detail": "11 days since contact. Leads below target. Personal check-in from Jesse before this becomes a complaint.",
+      "owner": "Jesse",
+      "client_id": "cli_002",
+      "category": "customer_success"
+    },
+    {
+      "rank": 5,
+      "type": "normal",
+      "title": "Confirm payment plan offer — TileRight Tiling",
+      "detail": "$3,500/mo deal. 75% probability. Client wants payment plan. Send revised proposal today.",
+      "owner": "Jesse",
+      "client_id": null,
+      "category": "sales"
+    }
+  ],
+  "decisions_required": [
+    {
+      "id": "dec_001",
+      "title": "Accept Sunstate Pest Control — discovery call Jul 2",
+      "deadline": "2026-07-02",
+      "options": ["Accept and prep", "Pass — not ideal fit"],
+      "context": "Warm referral from Breezy Air. Strong ICP match. 800+ customer database."
+    },
+    {
+      "id": "dec_002",
+      "title": "Payment plan offer for TileRight Tiling",
+      "deadline": "2026-07-01",
+      "options": ["2-month split ($1,750 x 2)", "Decline and hold price"],
+      "context": "Deal would otherwise close. Cashflow concern from client."
+    },
+    {
+      "id": "dec_003",
+      "title": "Contractor for delivery surge in July",
+      "deadline": "2026-07-05",
+      "options": ["Hire part-time GHL contractor", "Manage with existing team"],
+      "context": "Potentially 2 new clients onboarding in July. Delivery lead near capacity."
+    }
+  ],
+  "blockers": [
+    {
+      "id": "blk_001",
+      "client_id": "cli_005",
+      "client_name": "GreenThumb Landscaping",
+      "description": "Waiting on brand assets from Sam (logo + photos). Build cannot be completed without them. Due from client: Jul 1.",
+      "blocked_since": "2026-06-27",
+      "owned_by": "Delivery Lead"
+    },
+    {
+      "id": "blk_002",
+      "client_id": "cli_003",
+      "client_name": "Pristine Property Services",
+      "description": "Campaign restructure plan is being prepared but cannot be presented to client until Jesse makes the call and assesses her appetite to continue.",
+      "blocked_since": "2026-06-14",
+      "owned_by": "Jesse"
+    }
+  ],
+  "end_of_day_review": {
+    "what_changed": [],
+    "what_slipped": [],
+    "follow_ups_tomorrow": []
+  }
+}

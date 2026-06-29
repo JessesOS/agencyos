@@ -1,0 +1,81 @@
+{
+  "risks": [
+    {
+      "id": "risk_001",
+      "client_id": "cli_003",
+      "client_name": "Pristine Property Services",
+      "severity": "critical",
+      "risk_type": "churn",
+      "title": "Client sent frustrated message — CPL 4x target",
+      "description": "Karen messaged on June 14 calculating CPL herself at $312 vs the ~$60 discussed at onboarding. Contract renews July 24. No contact in 15 days. Jesse has not personally responded.",
+      "detected": "2026-06-14",
+      "days_open": 15,
+      "owner": "Jesse",
+      "status": "open",
+      "recommended_action": "Jesse personal call today. Acknowledge performance gap. Present restructure plan. Offer retention incentive.",
+      "mrr_at_risk": 4800,
+      "escalation_triggered": true,
+      "escalation_date": "2026-06-29"
+    },
+    {
+      "id": "risk_002",
+      "client_id": "cli_002",
+      "client_name": "Ace Plumbing & Gas",
+      "severity": "high",
+      "risk_type": "performance",
+      "title": "CPL 80% above target — creative fatigue + GHL disengagement",
+      "description": "CPL at $135 vs $75 target. Ad frequency reached 3.8 (threshold 3.5). Tony hasn't logged into GHL in 21 days. Last contact was 11 days ago. No complaints yet but signals are pointing toward dissatisfaction.",
+      "detected": "2026-06-22",
+      "days_open": 7,
+      "owner": "Jesse",
+      "status": "in_progress",
+      "recommended_action": "Personal check-in message today. Creative refresh brief by Jul 1. GHL re-engagement walkthrough call.",
+      "mrr_at_risk": 3000,
+      "escalation_triggered": false,
+      "escalation_date": null
+    },
+    {
+      "id": "risk_003",
+      "client_id": "cli_003",
+      "client_name": "Pristine Property Services",
+      "severity": "high",
+      "risk_type": "renewal",
+      "title": "Contract renewal in 24 days — at risk of non-renewal",
+      "description": "Contract end date July 24. Given current performance and client sentiment, renewal is uncertain. No renewal conversation has been started. Karen is already frustrated.",
+      "detected": "2026-06-29",
+      "days_open": 0,
+      "owner": "Jesse",
+      "status": "open",
+      "recommended_action": "Retention call first. If retained, lock in contract extension during or immediately after resolution call.",
+      "mrr_at_risk": 4800,
+      "escalation_triggered": true,
+      "escalation_date": "2026-06-29"
+    },
+    {
+      "id": "risk_004",
+      "client_id": "cli_001",
+      "client_name": "Sharp Edge Electrical",
+      "severity": "low",
+      "risk_type": "renewal",
+      "title": "Contract renewal in 32 days — conversation not started",
+      "description": "Renewal date August 1. Craig is happy and results are strong. Risk is low but renewal conversation should be initiated now to avoid any last-minute uncertainty.",
+      "detected": "2026-06-29",
+      "days_open": 0,
+      "owner": "Jesse",
+      "status": "open",
+      "recommended_action": "Initiate renewal conversation in next client check-in. Tie to expansion proposal for Gold Coast.",
+      "mrr_at_risk": 0,
+      "escalation_triggered": false,
+      "escalation_date": null
+    }
+  ],
+  "summary": {
+    "total_risks": 4,
+    "critical": 1,
+    "high": 2,
+    "medium": 0,
+    "low": 1,
+    "total_mrr_at_risk": 7800,
+    "last_updated": "2026-06-30"
+  }
+}

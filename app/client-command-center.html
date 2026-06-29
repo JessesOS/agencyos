@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgencyOS — Client Command Center</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --surface: #161a23;
+      --surface-2: #1e2330;
+      --surface-3: #252b3a;
+      --border: #2a3047;
+      --accent: #4f7cff;
+      --accent-dim: rgba(79, 124, 255, 0.12);
+      --green: #22c55e;
+      --green-dim: rgba(34, 197, 94, 0.12);
+      --yellow: #f59e0b;
+      --yellow-dim: rgba(245, 158, 11, 0.12);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.12);
+      --purple: #a855f7;
+      --purple-dim: rgba(168, 85, 247, 0.12);
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --text-dim: #94a3b8;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+
+    .layout { display: flex; min-height: 100vh; }
+
+    /* ── Sidebar ── */
+    .sidebar { width: 220px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; position: fixed; top: 0; left: 0; bottom: 0; }
+    .sidebar-logo { padding: 20px 18px 16px; border-bottom: 1px solid var(--border); }
+    .sidebar-logo .wordmark { font-size: 15px; font-weight: 700; color: var(--text); letter-spacing: -0.3px; }
+    .sidebar-logo .sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    .sidebar-nav { padding: 12px 8px; flex: 1; }
+    .nav-section-label { font-size: 10px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.8px; padding: 8px 10px 4px; }
+    .nav-item { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 6px; cursor: pointer; color: var(--text-dim); font-size: 13px; transition: all 0.15s; text-decoration: none; margin-bottom: 1px; }
+    .nav-item:hover { background: var(--surface-2); color: var(--text); }
+    .nav-item.active { background: var(--accent-dim); color: var(--accent); }
+    .nav-item .icon { font-size: 15px; width: 18px; text-align: center; }
+    .nav-badge { margin-left: auto; background: var(--red); color: white; font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 10px; min-width: 18px; text-align: center; }
+    .sidebar-footer { padding: 14px 18px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+    .avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: white; flex-shrink: 0; }
+    .user-info .name { font-size: 12px; font-weight: 600; }
+    .user-info .role { font-size: 11px; color: var(--text-muted); }
+
+    /* ── Main ── */
+    .main { margin-left: 220px; flex: 1; display: flex; flex-direction: column; }
+
+    /* ── Topbar ── */
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+    .topbar-left h1 { font-size: 18px; font-weight: 700; }
+    .topbar-left .date { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: 7px; font-size: 12px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; }
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: #3d6bff; }
+    .btn-ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+    .btn-ghost:hover { background: var(--surface-2); color: var(--text); }
+
+    /* ── Client Selector ── */
+    .client-selector-bar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 10px 28px; display: flex; gap: 8px; align-items: center; overflow-x: auto; }
+    .client-tab { display: flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 500; color: var(--text-dim); background: transparent; border: 1px solid transparent; transition: all 0.15s; white-space: nowrap; }
+    .client-tab:hover { background: var(--surface-2); color: var(--text); }
+    .client-tab.active { background: var(--accent-dim); color: var(--accent); border-color: rgba(79,124,255,0.3); }
+    .client-tab .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+    .dot-green { background: var(--green); }
+    .dot-yellow { background: var(--yellow); }
+    .dot-red { background: var(--red); animation: pulse 1.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+    /* ── Content ── */
+    .content { padding: 24px 28px; }
+
+    /* ── Client Hero ── */
+    .client-hero { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px 24px; margin-bottom: 20px; }
+    .hero-top { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+    .hero-icon { width: 52px; height: 52px; border-radius: 12px; background: var(--accent-dim); display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0; }
+    .hero-info { flex: 1; }
+    .hero-name { font-size: 20px; font-weight: 800; letter-spacing: -0.3px; }
+    .hero-meta { display: flex; gap: 12px; align-items: center; margin-top: 5px; flex-wrap: wrap; }
+    .hero-meta-item { font-size: 12px; color: var(--text-muted); display: flex; align-items: center; gap: 4px; }
+    .hero-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .mrr-badge { font-size: 22px; font-weight: 800; color: var(--green); }
+    .mrr-label { font-size: 11px; color: var(--text-muted); text-align: right; }
+
+    .hero-stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding-top: 16px; border-top: 1px solid var(--border); }
+    .hero-stat { text-align: center; }
+    .hero-stat .val { font-size: 18px; font-weight: 700; }
+    .hero-stat .lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; margin-top: 2px; }
+
+    /* ── Pills ── */
+    .pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .pill-green { background: var(--green-dim); color: var(--green); }
+    .pill-yellow { background: var(--yellow-dim); color: var(--yellow); }
+    .pill-red { background: var(--red-dim); color: var(--red); }
+    .pill-blue { background: var(--accent-dim); color: var(--accent); }
+    .pill-purple { background: var(--purple-dim); color: var(--purple); }
+    .pill-gray { background: var(--surface-3); color: var(--text-dim); }
+
+    /* ── Stage indicator ── */
+    .stage-bar { display: flex; gap: 2px; align-items: center; margin-bottom: 20px; }
+    .stage-step { flex: 1; height: 4px; border-radius: 2px; background: var(--surface-3); transition: background 0.2s; }
+    .stage-step.done { background: var(--accent); }
+    .stage-step.current { background: var(--green); }
+    .stage-step.risk { background: var(--red); }
+    .stage-labels { display: flex; justify-content: space-between; margin-top: 4px; }
+    .stage-label { font-size: 9px; color: var(--text-muted); text-align: center; }
+
+    /* ── Grid ── */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+    /* ── Card ── */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+    .card.alert-card { border-color: rgba(239,68,68,0.4); }
+    .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .card-title { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+    .card-action { font-size: 12px; color: var(--accent); cursor: pointer; }
+
+    /* ── Status row ── */
+    .status-row { display: flex; align-items: center; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid rgba(42,48,71,0.5); }
+    .status-row:last-child { border-bottom: none; }
+    .status-key { font-size: 12px; color: var(--text-dim); }
+    .status-val { font-size: 12px; font-weight: 600; }
+
+    /* ── Tasks ── */
+    .task-item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid rgba(42,48,71,0.5); }
+    .task-item:last-child { border-bottom: none; }
+    .task-checkbox { width: 16px; height: 16px; border: 1.5px solid var(--border); border-radius: 4px; flex-shrink: 0; margin-top: 1px; }
+    .task-body .title { font-size: 13px; font-weight: 500; }
+    .task-body .meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+    /* ── AI Rec ── */
+    .ai-block { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; margin-bottom: 10px; }
+    .ai-block:last-child { margin-bottom: 0; }
+    .ai-block .ai-label { font-size: 10px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 6px; display: flex; align-items: center; gap: 5px; }
+    .ai-block .ai-text { font-size: 13px; color: var(--text-dim); line-height: 1.55; }
+    .ai-block .ai-action { margin-top: 10px; font-size: 12px; }
+    .ai-draft { background: var(--surface-3); border-radius: 7px; padding: 10px 12px; font-size: 12px; color: var(--text-dim); line-height: 1.6; border-left: 3px solid var(--accent); margin-top: 8px; font-style: italic; }
+
+    /* ── Workflow chips ── */
+    .workflow-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .workflow-chip { background: var(--surface-3); border: 1px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 11px; color: var(--text-dim); display: flex; align-items: center; gap: 5px; }
+    .workflow-chip .chip-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--green); }
+
+    /* ── Blocker banner ── */
+    .blocker-banner { background: var(--red-dim); border: 1px solid rgba(239,68,68,0.3); border-radius: 10px; padding: 12px 16px; display: flex; align-items: flex-start; gap: 10px; margin-bottom: 16px; }
+    .blocker-banner .icon { font-size: 16px; flex-shrink: 0; margin-top: 1px; }
+    .blocker-banner .text { font-size: 13px; }
+    .blocker-banner .text strong { color: var(--red); }
+
+    /* ── GHL Meta row ── */
+    .integration-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .integration-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+    .integration-card .int-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .integration-card .int-icon { width: 28px; height: 28px; border-radius: 7px; display: flex; align-items: center; justify-content: center; font-size: 14px; }
+    .integration-card .int-name { font-size: 12px; font-weight: 700; }
+    .integration-card .int-status { font-size: 11px; margin-left: auto; }
+
+    /* ── Sentiment indicator ── */
+    .sentiment-positive { color: var(--green); }
+    .sentiment-neutral { color: var(--yellow); }
+    .sentiment-negative { color: var(--red); }
+
+    /* ── Hidden clients ── */
+    .client-view { display: none; }
+    .client-view.active { display: block; }
+
+    /* ── Note block ── */
+    .note-block { background: var(--surface-2); border-radius: 8px; padding: 12px; font-size: 13px; color: var(--text-dim); line-height: 1.6; }
+  </style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="wordmark">AgencyOS</div>
+      <div class="sub">RT Digital</div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Overview</div>
+      <a class="nav-item" href="index.html"><span class="icon">⌂</span> Command Center</a>
+
+      <div class="nav-section-label" style="margin-top:8px;">Operations</div>
+      <a class="nav-item active" href="client-command-center.html"><span class="icon">◎</span> Client Command Center</a>
+      <a class="nav-item" href="#"><span class="icon">↻</span> Active Pipeline</a>
+      <a class="nav-item" href="#"><span class="icon">◷</span> Daily Review</a>
+      <a class="nav-item" href="#"><span class="icon">⚙</span> GHL Readiness</a>
+
+      <div class="nav-section-label" style="margin-top:8px;">Departments</div>
+      <a class="nav-item" href="#"><span class="icon">◎</span> Executive</a>
+      <a class="nav-item" href="#"><span class="icon">↗</span> Sales / Growth <span class="nav-badge">5</span></a>
+      <a class="nav-item" href="#"><span class="icon">◈</span> Marketing</a>
+      <a class="nav-item" href="#"><span class="icon">⚙</span> Delivery / GHL <span class="nav-badge">4</span></a>
+      <a class="nav-item" href="#"><span class="icon">♡</span> Customer Success <span class="nav-badge">1</span></a>
+      <a class="nav-item" href="#"><span class="icon">◉</span> Intelligence</a>
+
+      <div class="nav-section-label" style="margin-top:8px;">Workspace</div>
+      <a class="nav-item" href="#"><span class="icon">✦</span> AI Agents</a>
+      <a class="nav-item" href="#"><span class="icon">≡</span> SOPs</a>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="avatar">JA</div>
+      <div class="user-info">
+        <div class="name">Jesse Allan</div>
+        <div class="role">CEO · RT Digital</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <div class="main">
+    <div class="topbar">
+      <div class="topbar-left">
+        <h1>Client Command Center</h1>
+        <div class="date">Monday, 30 June 2026 · 6 active clients</div>
+      </div>
+      <div class="topbar-right">
+        <button class="btn btn-ghost">↗ Export</button>
+        <button class="btn btn-primary">✦ Run Risk Review</button>
+      </div>
+    </div>
+
+    <!-- Client Selector -->
+    <div class="client-selector-bar">
+      <div class="client-tab active" onclick="selectClient(0, this)">
+        <span class="dot dot-red"></span> Pristine Property Services
+      </div>
+      <div class="client-tab" onclick="selectClient(1, this)">
+        <span class="dot dot-yellow"></span> Ace Plumbing & Gas
+      </div>
+      <div class="client-tab" onclick="selectClient(2, this)">
+        <span class="dot dot-green"></span> Sharp Edge Electrical
+      </div>
+      <div class="client-tab" onclick="selectClient(3, this)">
+        <span class="dot dot-green"></span> Breezy Air Conditioning
+      </div>
+      <div class="client-tab" onclick="selectClient(4, this)">
+        <span class="dot dot-green"></span> Total Roof Solutions
+      </div>
+      <div class="client-tab" onclick="selectClient(5, this)">
+        <span class="dot dot-green"></span> GreenThumb Landscaping
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- ═══════════════════════════════════ CLIENT 0: Pristine ═══ -->
+      <div class="client-view active" id="client-0">
+
+        <div class="blocker-banner">
+          <span class="icon">🔴</span>
+          <div class="text">
+            <strong>Urgent escalation:</strong> Karen sent a frustrated message on Jun 14. No personal response from Jesse yet. Contract renews Jul 24. Jesse to call today — not email.
+          </div>
+        </div>
+
+        <!-- Hero -->
+        <div class="client-hero">
+          <div class="hero-top">
+            <div class="hero-icon">🧹</div>
+            <div class="hero-info">
+              <div class="hero-name">Pristine Property Services</div>
+              <div class="hero-meta">
+                <span class="hero-meta-item">🏢 Cleaning · Melbourne, VIC</span>
+                <span class="hero-meta-item">📦 Full-Funnel Partner</span>
+                <span class="hero-meta-item">👤 Owner: Jesse Allan</span>
+                <span class="hero-meta-item">📅 Launch: Jan 24, 2026</span>
+                <span class="pill pill-red">🔴 At Risk</span>
+                <span class="pill pill-red">Sentiment: Negative</span>
+              </div>
+            </div>
+            <div class="hero-right">
+              <div class="mrr-badge">$4,800</div>
+              <div class="mrr-label">MRR · renewal Jul 24</div>
+            </div>
+          </div>
+
+          <!-- Stage bar -->
+          <div style="margin-bottom:4px;">
+            <div class="stage-bar">
+              <div class="stage-step done"></div>
+              <div class="stage-step done"></div>
+              <div class="stage-step done"></div>
+              <div class="stage-step done"></div>
+              <div class="stage-step done"></div>
+              <div class="stage-step done"></div>
+              <div class="stage-step done"></div>
+              <div class="stage-step risk"></div>
+              <div class="stage-step"></div>
+              <div class="stage-step"></div>
+            </div>
+            <div class="stage-labels">
+              <span class="stage-label">Won</span>
+              <span class="stage-label">Onboarding</span>
+              <span class="stage-label">Build</span>
+              <span class="stage-label">QA</span>
+              <span class="stage-label">Review</span>
+              <span class="stage-label">Live</span>
+              <span class="stage-label">Optimise</span>
+              <span class="stage-label" style="color:var(--red);font-weight:600;">At Risk</span>
+              <span class="stage-label">Expand</span>
+              <span class="stage-label">Renew</span>
+            </div>
+          </div>
+
+          <div class="hero-stats">
+            <div class="hero-stat">
+              <div class="val" style="color:var(--red);">34</div>
+              <div class="lbl">Health Score</div>
+            </div>
+            <div class="hero-stat">
+              <div class="val" style="color:var(--red);">8</div>
+              <div class="lbl">Leads MTD</div>
+            </div>
+            <div class="hero-stat">
+              <div class="val" style="color:var(--red);">$263</div>
+              <div class="lbl">CPL (Target $60)</div>
+            </div>
+            <div class="hero-stat">
+              <div class="val">15</div>
+              <div class="lbl">Days No Contact</div>
+            </div>
+            <div class="hero-stat">
+              <div class="val" style="color:var(--red);">24</div>
+              <div class="lbl">Days to Renewal</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:16px;">
+          <!-- Status -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">Client Status</div></div>
+            <div class="status-row">
+              <span class="status-key">Stage</span>
+              <span class="status-val"><span class="pill pill-red">At Risk</span></span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">Sentiment</span>
+              <span class="status-val sentiment-negative">⬇ Negative</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">Renewal Risk</span>
+              <span class="status-val" style="color:var(--red);">Critical</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">Last Contact</span>
+              <span class="status-val" style="color:var(--red);">Jun 14 (15 days)</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">Renewal Date</span>
+              <span class="status-val" style="color:var(--red);">Jul 24, 2026</span>
+            </div>
+          </div>
+
+          <!-- GHL Status -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">GHL Status</div></div>
+            <div class="status-row">
+              <span class="status-key">Sub-account</span>
+              <span class="status-val" style="color:var(--green);">Active</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">Automations</span>
+              <span class="status-val" style="color:var(--green);">Live</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">AI Agent</span>
+              <span class="status-val">Chat only</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">Client Login</span>
+              <span class="status-val" style="color:var(--yellow);">18 days ago</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">Open Convs.</span>
+              <span class="status-val" style="color:var(--red);">14 unresolved</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">Bookings MTD</span>
+              <span class="status-val" style="color:var(--red);">2</span>
+            </div>
+          </div>
+
+          <!-- Meta Status -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">Meta Ads Status</div></div>
+            <div class="status-row">
+              <span class="status-key">Campaign</span>
+              <span class="status-val" style="color:var(--green);">Active</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">Spend MTD</span>
+              <span class="status-val">$2,100 / $2,500</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">Leads MTD</span>
+              <span class="status-val" style="color:var(--red);">8 (target: 25)</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">CPL</span>
+              <span class="status-val" style="color:var(--red);">$263</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">Target CPL</span>
+              <span class="status-val">$60</span>
+            </div>
+            <div class="status-row">
+              <span class="status-key">Alert</span>
+              <span class="status-val"><span class="pill pill-red">Restructure Required</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:16px;">
+          <!-- Open Tasks -->
+          <div class="card alert-card">
+            <div class="card-header"><div class="card-title">Open Tasks</div><span class="card-action">Add Task</span></div>
+            <div class="task-item">
+              <div class="task-checkbox" style="border-color:var(--red);background:var(--red-dim);"></div>
+              <div class="task-body">
+                <div class="title">Jesse: Personal call to Karen today</div>
+                <div class="meta">🔴 Critical · Due: Jun 30 · Owner: Jesse</div>
+              </div>
+            </div>
+            <div class="task-item">
+              <div class="task-checkbox" style="border-color:var(--red);background:var(--red-dim);"></div>
+              <div class="task-body">
+                <div class="title">Campaign restructure plan — new targeting + creative</div>
+                <div class="meta">🔴 Critical · Due: Jun 30 · Owner: Ads Manager · In Progress</div>
+              </div>
+            </div>
+            <div class="task-item">
+              <div class="task-checkbox"></div>
+              <div class="task-body">
+                <div class="title">Prepare goodwill retention offer options</div>
+                <div class="meta">🟡 High · Due: Jun 30 · Owner: Jesse</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Notes + Meeting Summary -->
+          <div class="card">
+            <div class="card-header"><div class="card-title">Latest Notes</div></div>
+            <div class="note-block" style="margin-bottom:10px;">
+              Karen frustrated. Sent message Jun 14 — calculated CPL herself at $312 vs the ~$60 discussed at onboarding. Contract renewal Jul 24. No personal response from Jesse yet.
+            </div>
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:6px;font-weight:600;text-transform:uppercase;letter-spacing:0.4px;">Last Meeting Summary</div>
+            <div class="note-block">
+              Jun 14 — Karen messaged: "We spent $2,500 and only got 8 leads — that's $312 a lead and you told me it would be around $60." No call since. Jesse has not yet responded personally.
+            </div>
+          </div>
+        </div>
+
+        <!-- AI Recommendations -->
+        <div class="card">
+          <div class="card-header"><div class="card-title">AI Recommendations</div><span class="pill pill-blue">✦ AI Generated — review before acting</span></div>
+
+          <div class="ai-block">
+            <div class="ai-label">✦ Suggested Internal Action</div>
+            <div class="ai-text">Jesse should call Karen today — not send a message. She calculated the CPL herself, which means she's been sitting with this frustration for 15 days. A written message will feel dismissive at this stage. The call should open with acknowledgement (not defense), then present a concrete restructure plan. Come prepared with three options: (1) full creative reset, (2) geo-tighten + retargeting pivot, (3) pause and replan with a free extension month.</div>
+          </div>
+
+          <div class="ai-block">
+            <div class="ai-label">✦ Suggested Client Message (use after call)</div>
+            <div class="ai-text">Draft follow-up message to send after the call:</div>
+            <div class="ai-draft">"Hey Karen, thanks for the call today — I really appreciate your honesty and I'm glad we could talk it through. As promised, here's the restructure plan we discussed: [attach brief]. We're starting the new campaign direction on [date]. I'll check in with you personally on [date+7days] to review the first results. We've got this."</div>
+          </div>
+
+          <div class="ai-block">
+            <div class="ai-label">✦ Escalation Status</div>
+            <div class="ai-text">This account is flagged as <strong style="color:var(--red);">Critical Escalation</strong>. Jesse is the only appropriate point of contact. Do not route this to Ariana or the delivery team. $4,800 MRR at risk with 24 days until renewal.</div>
+          </div>
+
+          <div style="margin-top:12px;">
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:8px;font-weight:600;text-transform:uppercase;letter-spacing:0.4px;">Active Workflows</div>
+            <div class="workflow-chips">
+              <span class="workflow-chip"><span class="chip-dot"></span> lead-nurture-14day</span>
+              <span class="workflow-chip"><span class="chip-dot"></span> review-request</span>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- /client-0 -->
+
+      <!-- ═══════════════════════════════════ CLIENT 1: Ace Plumbing ═══ -->
+      <div class="client-view" id="client-1">
+        <div class="client-hero">
+          <div class="hero-top">
+            <div class="hero-icon">🔧</div>
+            <div class="hero-info">
+              <div class="hero-name">Ace Plumbing & Gas</div>
+              <div class="hero-meta">
+                <span class="hero-meta-item">🏢 Plumbing · Sydney, NSW</span>
+                <span class="hero-meta-item">📦 Growth Engine</span>
+                <span class="hero-meta-item">👤 Owner: Jesse Allan</span>
+                <span class="hero-meta-item">📅 Launch: Mar 28, 2026</span>
+                <span class="pill pill-yellow">🟡 Watch</span>
+                <span class="pill pill-yellow">Sentiment: Neutral</span>
+              </div>
+            </div>
+            <div class="hero-right">
+              <div class="mrr-badge" style="color:var(--yellow);">$3,000</div>
+              <div class="mrr-label">MRR · renewal Sep 28</div>
+            </div>
+          </div>
+          <div style="margin-bottom:4px;">
+            <div class="stage-bar">
+              <div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step risk" style="background:var(--yellow);"></div><div class="stage-step"></div><div class="stage-step"></div>
+            </div>
+            <div class="stage-labels">
+              <span class="stage-label">Won</span><span class="stage-label">Onboarding</span><span class="stage-label">Build</span><span class="stage-label">QA</span><span class="stage-label">Review</span><span class="stage-label">Live</span><span class="stage-label">Optimise</span><span class="stage-label" style="color:var(--yellow);font-weight:600;">Watch</span><span class="stage-label">Expand</span><span class="stage-label">Renew</span>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div class="hero-stat"><div class="val" style="color:var(--yellow);">61</div><div class="lbl">Health Score</div></div>
+            <div class="hero-stat"><div class="val" style="color:var(--yellow);">11</div><div class="lbl">Leads MTD</div></div>
+            <div class="hero-stat"><div class="val" style="color:var(--yellow);">$135</div><div class="lbl">CPL (Target $75)</div></div>
+            <div class="hero-stat"><div class="val">11</div><div class="lbl">Days No Contact</div></div>
+            <div class="hero-stat"><div class="val">91</div><div class="lbl">Days to Renewal</div></div>
+          </div>
+        </div>
+
+        <div class="grid-3" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Client Status</div></div>
+            <div class="status-row"><span class="status-key">Stage</span><span class="status-val"><span class="pill pill-yellow">Watch</span></span></div>
+            <div class="status-row"><span class="status-key">Sentiment</span><span class="status-val sentiment-neutral">→ Neutral</span></div>
+            <div class="status-row"><span class="status-key">Renewal Risk</span><span class="status-val" style="color:var(--yellow);">Medium</span></div>
+            <div class="status-row"><span class="status-key">Last Contact</span><span class="status-val" style="color:var(--yellow);">Jun 18 (11 days)</span></div>
+            <div class="status-row"><span class="status-key">Main Blocker</span><span class="status-val" style="color:var(--yellow);">Creative fatigue + high freq.</span></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">GHL Status</div></div>
+            <div class="status-row"><span class="status-key">Sub-account</span><span class="status-val" style="color:var(--green);">Active</span></div>
+            <div class="status-row"><span class="status-key">Automations</span><span class="status-val" style="color:var(--green);">Live</span></div>
+            <div class="status-row"><span class="status-key">AI Agent</span><span class="status-val" style="color:var(--text-muted);">None</span></div>
+            <div class="status-row"><span class="status-key">Client Login</span><span class="status-val" style="color:var(--red);">21 days ago</span></div>
+            <div class="status-row"><span class="status-key">Open Convs.</span><span class="status-val" style="color:var(--yellow);">8</span></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">Meta Ads Status</div></div>
+            <div class="status-row"><span class="status-key">Campaign</span><span class="status-val" style="color:var(--green);">Active</span></div>
+            <div class="status-row"><span class="status-key">Leads MTD</span><span class="status-val" style="color:var(--yellow);">11 (target 18)</span></div>
+            <div class="status-row"><span class="status-key">CPL</span><span class="status-val" style="color:var(--yellow);">$135</span></div>
+            <div class="status-row"><span class="status-key">Frequency</span><span class="status-val" style="color:var(--red);">3.8 (threshold 3.5)</span></div>
+            <div class="status-row"><span class="status-key">Alert</span><span class="status-val"><span class="pill pill-yellow">Creative Refresh Needed</span></span></div>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:16px;">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Open Tasks</div><span class="card-action">Add Task</span></div>
+            <div class="task-item">
+              <div class="task-checkbox"></div>
+              <div class="task-body"><div class="title">Personal check-in message from Jesse</div><div class="meta">🟡 High · Due: Jun 30 · Owner: Jesse</div></div>
+            </div>
+            <div class="task-item">
+              <div class="task-checkbox" style="border-color:var(--yellow);background:var(--yellow-dim);"></div>
+              <div class="task-body"><div class="title">New creative brief — 3 fresh ad concepts</div><div class="meta">🟡 High · Due: Jul 1 · Owner: Ads Manager · In Progress</div></div>
+            </div>
+            <div class="task-item">
+              <div class="task-checkbox"></div>
+              <div class="task-body"><div class="title">Offer GHL walkthrough to re-engage Tony</div><div class="meta">⚪ Medium · Due: Jul 5 · Owner: Delivery Lead</div></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><div class="card-title">AI Recommendations</div></div>
+            <div class="ai-block">
+              <div class="ai-label">✦ Suggested Internal Action</div>
+              <div class="ai-text">Don't lead with performance numbers in the check-in. Tony hasn't complained yet — send a warm "how are you finding everything?" message that opens a conversation. Once he's on a call, present the revised campaign plan.</div>
+            </div>
+            <div class="ai-block">
+              <div class="ai-label">✦ Suggested Client Message</div>
+              <div class="ai-draft">"Hey Tony, just checking in — how's everything going? Any questions or anything you'd like us to look at? We've got a couple of ideas we want to run by you too. Happy to jump on a quick call whenever suits."</div>
+            </div>
+          </div>
+        </div>
+      </div><!-- /client-1 -->
+
+      <!-- ═══════════════════════════════════ CLIENT 2: Sharp Edge ═══ -->
+      <div class="client-view" id="client-2">
+        <div class="client-hero">
+          <div class="hero-top">
+            <div class="hero-icon">⚡</div>
+            <div class="hero-info">
+              <div class="hero-name">Sharp Edge Electrical</div>
+              <div class="hero-meta">
+                <span class="hero-meta-item">🏢 Electrical · Brisbane, QLD</span>
+                <span class="hero-meta-item">📦 Full-Funnel Partner</span>
+                <span class="hero-meta-item">👤 Owner: Jesse Allan</span>
+                <span class="hero-meta-item">📅 Launch: Feb 22, 2026</span>
+                <span class="pill pill-green">🟢 Healthy</span>
+                <span class="pill pill-green">Sentiment: Positive</span>
+                <span class="pill pill-purple">Expansion Opportunity</span>
+              </div>
+            </div>
+            <div class="hero-right">
+              <div class="mrr-badge">$5,500</div>
+              <div class="mrr-label">MRR · renewal Aug 1</div>
+            </div>
+          </div>
+          <div style="margin-bottom:4px;">
+            <div class="stage-bar">
+              <div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step current"></div><div class="stage-step"></div>
+            </div>
+            <div class="stage-labels">
+              <span class="stage-label">Won</span><span class="stage-label">Onboarding</span><span class="stage-label">Build</span><span class="stage-label">QA</span><span class="stage-label">Review</span><span class="stage-label">Live</span><span class="stage-label">Optimise</span><span class="stage-label">At Risk</span><span class="stage-label" style="color:var(--purple);font-weight:600;">Expand</span><span class="stage-label">Renew</span>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div class="hero-stat"><div class="val" style="color:var(--green);">88</div><div class="lbl">Health Score</div></div>
+            <div class="hero-stat"><div class="val" style="color:var(--green);">24</div><div class="lbl">Leads MTD</div></div>
+            <div class="hero-stat"><div class="val" style="color:var(--green);">$38</div><div class="lbl">CPL (Target $50)</div></div>
+            <div class="hero-stat"><div class="val">3</div><div class="lbl">Days No Contact</div></div>
+            <div class="hero-stat"><div class="val">32</div><div class="lbl">Days to Renewal</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">AI Recommendations</div></div>
+          <div class="ai-block">
+            <div class="ai-label">✦ Expansion Opportunity</div>
+            <div class="ai-text">Craig mentioned exploring a Gold Coast second location. CPL is $38 vs $50 target — campaign is overperforming. This is the right moment to propose a second location add-on. Prepare a proposal showing: same system replicated in Gold Coast, estimated lead volume, pricing for additional sub-account. Present alongside the renewal conversation.</div>
+          </div>
+          <div class="ai-block">
+            <div class="ai-label">✦ Suggested Next Action</div>
+            <div class="ai-draft">"Hey Craig, results are looking great this month — 24 leads at $38 CPL. Before we hit the renewal in August, I wanted to share what a Gold Coast expansion could look like for you. I've put together a quick overview — worth a 20-min call this week?"</div>
+          </div>
+        </div>
+      </div><!-- /client-2 -->
+
+      <!-- ═══════════════════════════════════ CLIENT 3: Breezy Air ═══ -->
+      <div class="client-view" id="client-3">
+        <div class="client-hero">
+          <div class="hero-top">
+            <div class="hero-icon">❄️</div>
+            <div class="hero-info">
+              <div class="hero-name">Breezy Air Conditioning</div>
+              <div class="hero-meta">
+                <span class="hero-meta-item">🏢 HVAC · Brisbane, QLD</span>
+                <span class="hero-meta-item">📦 Full-Funnel Partner</span>
+                <span class="hero-meta-item">👤 Owner: Jesse Allan</span>
+                <span class="hero-meta-item">📅 Launch: Nov 15, 2025</span>
+                <span class="pill pill-green">🟢 Healthy</span>
+                <span class="pill pill-green">Sentiment: Positive</span>
+                <span class="pill pill-purple">Expansion Opportunity</span>
+              </div>
+            </div>
+            <div class="hero-right">
+              <div class="mrr-badge">$5,000</div>
+              <div class="mrr-label">MRR · renewal Nov 15</div>
+            </div>
+          </div>
+          <div style="margin-bottom:4px;">
+            <div class="stage-bar">
+              <div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step current"></div><div class="stage-step"></div>
+            </div>
+            <div class="stage-labels">
+              <span class="stage-label">Won</span><span class="stage-label">Onboarding</span><span class="stage-label">Build</span><span class="stage-label">QA</span><span class="stage-label">Review</span><span class="stage-label">Live</span><span class="stage-label">Optimise</span><span class="stage-label">At Risk</span><span class="stage-label" style="color:var(--purple);font-weight:600;">Expand</span><span class="stage-label">Renew</span>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div class="hero-stat"><div class="val" style="color:var(--green);">91</div><div class="lbl">Health Score</div></div>
+            <div class="hero-stat"><div class="val" style="color:var(--green);">31</div><div class="lbl">Leads MTD</div></div>
+            <div class="hero-stat"><div class="val" style="color:var(--green);">$89</div><div class="lbl">CPL (Target $100)</div></div>
+            <div class="hero-stat"><div class="val">1</div><div class="lbl">Days No Contact</div></div>
+            <div class="hero-stat"><div class="val">14</div><div class="lbl">Bookings MTD</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">AI Recommendations</div></div>
+          <div class="ai-block">
+            <div class="ai-label">✦ Expansion Opportunity — Second Location</div>
+            <div class="ai-text">Mark confirmed on Jun 29 that he's opening a second location in Q3 and wants the same system. This is a warm, inbound expansion — the easiest deal in the pipeline. Prepare a proposal for a second GHL sub-account, separate Meta campaign, and a multi-location discount option. Target: +$1,500–$2,000/mo.</div>
+          </div>
+          <div class="ai-block">
+            <div class="ai-label">✦ Case Study Opportunity</div>
+            <div class="ai-text">Breezy's AI voice agent is booking 40% of inbound calls unassisted. This is exceptional and almost no other agency client has this working at scale. Document it as a case study — useful for sales conversations about the Full-Funnel package.</div>
+          </div>
+        </div>
+      </div><!-- /client-3 -->
+
+      <!-- ═══════════════════════════════════ CLIENT 4: Total Roof ═══ -->
+      <div class="client-view" id="client-4">
+        <div class="client-hero">
+          <div class="hero-top">
+            <div class="hero-icon">🏠</div>
+            <div class="hero-info">
+              <div class="hero-name">Total Roof Solutions</div>
+              <div class="hero-meta">
+                <span class="hero-meta-item">🏢 Roofing · Perth, WA</span>
+                <span class="hero-meta-item">📦 Lead Machine</span>
+                <span class="hero-meta-item">👤 Owner: Jesse Allan</span>
+                <span class="hero-meta-item">📅 Launch: May 5, 2026</span>
+                <span class="pill pill-green">🟢 Healthy</span>
+                <span class="pill pill-green">Sentiment: Positive</span>
+              </div>
+            </div>
+            <div class="hero-right">
+              <div class="mrr-badge">$2,000</div>
+              <div class="mrr-label">MRR · renewal Aug 5</div>
+            </div>
+          </div>
+          <div style="margin-bottom:4px;">
+            <div class="stage-bar">
+              <div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step current"></div><div class="stage-step"></div><div class="stage-step"></div><div class="stage-step"></div>
+            </div>
+            <div class="stage-labels">
+              <span class="stage-label">Won</span><span class="stage-label">Onboarding</span><span class="stage-label">Build</span><span class="stage-label">QA</span><span class="stage-label">Review</span><span class="stage-label">Live</span><span class="stage-label" style="color:var(--green);font-weight:600;">Optimise</span><span class="stage-label">At Risk</span><span class="stage-label">Expand</span><span class="stage-label">Renew</span>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div class="hero-stat"><div class="val" style="color:var(--green);">82</div><div class="lbl">Health Score</div></div>
+            <div class="hero-stat"><div class="val" style="color:var(--green);">14</div><div class="lbl">Leads MTD</div></div>
+            <div class="hero-stat"><div class="val" style="color:var(--green);">$44</div><div class="lbl">CPL (Target $50)</div></div>
+            <div class="hero-stat"><div class="val">4</div><div class="lbl">Days No Contact</div></div>
+            <div class="hero-stat"><div class="val">6</div><div class="lbl">Bookings MTD</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><div class="card-title">AI Recommendations</div></div>
+          <div class="ai-block">
+            <div class="ai-label">✦ Upgrade Opportunity — Growth Engine</div>
+            <div class="ai-text">Darren mentioned on Jun 26 that he's struggling to follow up with leads fast enough. This is the exact pain point Growth Engine solves. He's on Lead Machine only — no automations active. A follow-up system would directly address his stated problem and add $1,500/mo.</div>
+          </div>
+          <div class="ai-block">
+            <div class="ai-label">✦ Suggested Opening Message</div>
+            <div class="ai-draft">"Hey Darren, you mentioned last time that keeping up with follow-ups is getting harder as leads pick up — I've been thinking about a system for you that handles it automatically. Worth a 15-min look?"</div>
+          </div>
+        </div>
+      </div><!-- /client-4 -->
+
+      <!-- ═══════════════════════════════════ CLIENT 5: GreenThumb ═══ -->
+      <div class="client-view" id="client-5">
+        <div class="client-hero">
+          <div class="hero-top">
+            <div class="hero-icon">🌿</div>
+            <div class="hero-info">
+              <div class="hero-name">GreenThumb Landscaping</div>
+              <div class="hero-meta">
+                <span class="hero-meta-item">🏢 Landscaping · Adelaide, SA</span>
+                <span class="hero-meta-item">📦 Growth Engine</span>
+                <span class="hero-meta-item">👤 Owner: Delivery Lead</span>
+                <span class="hero-meta-item">📅 Planned Launch: Jul 5, 2026</span>
+                <span class="pill pill-blue">Build In Progress</span>
+                <span class="pill pill-yellow">Blocked: Assets</span>
+              </div>
+            </div>
+            <div class="hero-right">
+              <div class="mrr-badge" style="color:var(--accent);">$2,800</div>
+              <div class="mrr-label">MRR · renewal May 2027</div>
+            </div>
+          </div>
+          <div style="margin-bottom:4px;">
+            <div class="stage-bar">
+              <div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step done"></div><div class="stage-step risk" style="background:var(--yellow);"></div><div class="stage-step"></div><div class="stage-step"></div><div class="stage-step"></div><div class="stage-step"></div><div class="stage-step"></div><div class="stage-step"></div>
+            </div>
+            <div class="stage-labels">
+              <span class="stage-label">Won</span><span class="stage-label">Onboarding</span><span class="stage-label">Build</span><span class="stage-label" style="color:var(--yellow);font-weight:600;">Assets⚠</span><span class="stage-label">QA</span><span class="stage-label">Review</span><span class="stage-label">Live</span><span class="stage-label">Optimise</span><span class="stage-label">Expand</span><span class="stage-label">Renew</span>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div class="hero-stat"><div class="val" style="color:var(--accent);">75</div><div class="lbl">Health Score</div></div>
+            <div class="hero-stat"><div class="val" style="color:var(--text-muted);">—</div><div class="lbl">Leads MTD</div></div>
+            <div class="hero-stat"><div class="val" style="color:var(--text-muted);">—</div><div class="lbl">CPL</div></div>
+            <div class="hero-stat"><div class="val">2</div><div class="lbl">Days No Contact</div></div>
+            <div class="hero-stat"><div class="val" style="color:var(--yellow);">Jul 5</div><div class="lbl">Target Launch</div></div>
+          </div>
+        </div>
+
+        <div class="blocker-banner" style="background:var(--yellow-dim);border-color:rgba(245,158,11,0.3);">
+          <span class="icon">⚠️</span>
+          <div class="text">
+            <strong style="color:var(--yellow);">Build Blocked:</strong> Waiting on Sam's brand assets (logo PNG + 5 job photos). Committed by Jul 1. Build cannot be completed without these — launch at risk.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><div class="card-title">Open Tasks</div></div>
+          <div class="task-item">
+            <div class="task-checkbox"></div>
+            <div class="task-body"><div class="title">Chase Sam for brand assets (logo + photos)</div><div class="meta">🟡 High · Due: Jul 1 · Owner: Delivery Lead</div></div>
+          </div>
+          <div class="task-item">
+            <div class="task-checkbox" style="opacity:0.4;"></div>
+            <div class="task-body" style="opacity:0.5;"><div class="title">Complete funnel build once assets received</div><div class="meta">🟡 High · Due: Jul 3 · Blocked by assets</div></div>
+          </div>
+          <div class="task-item">
+            <div class="task-checkbox" style="opacity:0.4;"></div>
+            <div class="task-body" style="opacity:0.5;"><div class="title">QA checklist — run before launch</div><div class="meta">⚪ Medium · Due: Jul 4 · Blocked by build</div></div>
+          </div>
+        </div>
+      </div><!-- /client-5 -->
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+function selectClient(index, el) {
+  document.querySelectorAll('.client-view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.client-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('client-' + index).classList.add('active');
+  el.classList.add('active');
+}
+</script>
+</body>
+</html>

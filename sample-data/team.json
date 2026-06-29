@@ -1,0 +1,88 @@
+{
+  "team": [
+    {
+      "id": "team_001",
+      "name": "Jesse Allan",
+      "role": "CEO / Founder",
+      "responsibilities": [
+        "Sales and new business development",
+        "Client strategy and senior relationships",
+        "AI agent design and implementation",
+        "Executive decisions",
+        "Product and offer development"
+      ],
+      "owns_clients": ["cli_001", "cli_002", "cli_003", "cli_004", "cli_006"],
+      "capacity_note": "At capacity — needs delegation or contractor support for July"
+    },
+    {
+      "id": "team_002",
+      "name": "Delivery Lead",
+      "role": "Head of Delivery",
+      "responsibilities": [
+        "GHL sub-account builds and configuration",
+        "Automation and workflow development",
+        "QA and launch process",
+        "GHL troubleshooting",
+        "Delivery queue management"
+      ],
+      "owns_clients": ["cli_005"],
+      "capacity_note": "2 active builds. Can handle 1 more onboarding if needed."
+    },
+    {
+      "id": "team_003",
+      "name": "Ads Manager",
+      "role": "Meta Ads Specialist",
+      "responsibilities": [
+        "Meta campaign setup and management",
+        "Creative strategy and briefing",
+        "Ad performance reporting",
+        "Audience testing and optimisation",
+        "Campaign troubleshooting"
+      ],
+      "owns_clients": [],
+      "capacity_note": "Currently managing 5 active ad accounts. Creative briefs for Ace Plumbing urgent."
+    },
+    {
+      "id": "team_004",
+      "name": "Rich",
+      "role": "GHL Technical Support",
+      "responsibilities": [
+        "GHL advanced automation builds",
+        "AI chat and voice agent configuration",
+        "Technical integrations (webhooks, Zapier, n8n)",
+        "Client-facing GHL issues and troubleshooting",
+        "Twilio and email domain setup"
+      ],
+      "owns_clients": [],
+      "capacity_note": "Available for technical escalations. Currently supporting Breezy AI voice agent tune-up."
+    },
+    {
+      "id": "team_005",
+      "name": "Ariana",
+      "role": "Customer Success / Account Manager",
+      "responsibilities": [
+        "Monthly reporting",
+        "Client check-ins and follow-up",
+        "Support ticket triage",
+        "Meeting summaries",
+        "Renewal tracking"
+      ],
+      "owns_clients": [],
+      "capacity_note": "Part-time. Available Mon/Wed/Fri. Best for written client comms and reports."
+    },
+    {
+      "id": "team_006",
+      "name": "Ben",
+      "role": "Creative / Copywriter",
+      "responsibilities": [
+        "Ad copy and creative briefs",
+        "Landing page copywriting",
+        "Email and SMS sequences",
+        "Client content ideas",
+        "Social proof and case study writing"
+      ],
+      "owns_clients": [],
+      "capacity_note": "Available for briefed projects. Lead time: 2–3 business days."
+    }
+  ]
+}
