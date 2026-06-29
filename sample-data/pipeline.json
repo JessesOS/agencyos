@@ -1,0 +1,74 @@
+{
+  "pipeline": [
+    {
+      "id": "deal_001",
+      "name": "Precision Concrete Co",
+      "owner": "Mick Sorensen",
+      "industry": "Concreting",
+      "location": "Gold Coast, QLD",
+      "stage": "proposal_sent",
+      "value": 4500,
+      "package": "Full-Funnel Partner",
+      "probability": 65,
+      "lastActivity": "2026-06-26",
+      "nextAction": "Follow-up call — June 30",
+      "notes": "Sent proposal on June 24. Strong interest. Competitor mentioned (LocalDigital). Waiting on decision."
+    },
+    {
+      "id": "deal_002",
+      "name": "ProClean Commercial",
+      "owner": "Angela Kim",
+      "industry": "Commercial Cleaning",
+      "location": "Sydney, NSW",
+      "stage": "discovery_call_done",
+      "value": 3000,
+      "package": "Growth Engine",
+      "probability": 40,
+      "lastActivity": "2026-06-25",
+      "nextAction": "Send proposal — today",
+      "notes": "Good fit. Budget-conscious but understands value. Score 17/25. Propose Growth Engine, mention Lead Machine as entry."
+    },
+    {
+      "id": "deal_003",
+      "name": "Sunstate Pest Control",
+      "owner": "Brad Fowler",
+      "industry": "Pest Control",
+      "location": "Brisbane, QLD",
+      "stage": "qualified",
+      "value": 5500,
+      "package": "Full-Funnel Partner",
+      "probability": 55,
+      "lastActivity": "2026-06-28",
+      "nextAction": "Discovery call booked — July 2",
+      "notes": "Inbound from referral (Breezy Air). Strong ICP match. 800+ customer database. Warm lead."
+    },
+    {
+      "id": "deal_004",
+      "name": "AllAround Fencing",
+      "owner": "Jake Turner",
+      "industry": "Fencing",
+      "location": "Melbourne, VIC",
+      "stage": "prospect",
+      "value": 2000,
+      "package": "Lead Machine",
+      "probability": 20,
+      "lastActivity": "2026-06-29",
+      "nextAction": "Send outreach sequence",
+      "notes": "Cold outreach reply. Interested but vague. Run through qualification sequence."
+    },
+    {
+      "id": "deal_005",
+      "name": "TileRight Tiling Services",
+      "owner": "Stefan Vukovic",
+      "industry": "Tiling",
+      "location": "Perth, WA",
+      "stage": "negotiation",
+      "value": 3500,
+      "package": "Growth Engine",
+      "probability": 75,
+      "lastActivity": "2026-06-27",
+      "nextAction": "Send revised proposal with payment plan option",
+      "notes": "Wants to start but concerned about cashflow. Offer 2-month payment plan to close."
+    }
+  ]
+}
