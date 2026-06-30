@@ -9,6 +9,7 @@
     "ghl:test": "node scripts/test-ghl-connection.js",
     "ghl:pipelines": "node scripts/list-ghl-pipelines.js",
     "ghl:fetch": "node scripts/fetch-ghl-pipeline.js",
+    "ghl:inspect-fields": "node scripts/inspect-ghl-custom-fields.js",
     "normalize": "node scripts/normalize-ghl-pipeline.js",
     "briefing": "node scripts/run-client-risk-briefing.js",
     "risk-briefing": "node scripts/run-client-risk-briefing.js",

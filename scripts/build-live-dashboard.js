@@ -350,14 +350,22 @@ function buildClientDashboard(normalized, generatedAt) {
     const alert = c.meta_status?.alert
       ? `<div style="color:var(--red);font-size:11px;margin-top:4px;">🔴 ${esc(c.meta_status.alert)}</div>` : '';
 
+    const stageLabel = c.ghl_stage ? `${esc(c.ghl_stage)}` : esc(c.stage || '—');
+    const packageLabel = c.package ? esc(c.package) : '<span style="color:var(--muted);">package unknown</span>';
+    const ownerLabel = c.owner_id
+      ? `<span title="GHL user ID: ${esc(c.owner_id)}" style="cursor:help;">${esc(c.owner || c.owner_id)}</span>`
+      : '<span style="color:var(--muted);">unassigned</span>';
+    const companyLine = c.company ? `<div style="font-size:11px;color:var(--muted);margin-top:1px;">${esc(c.company)}</div>` : '';
+
     return `
     <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid ${colour};
       border-radius:10px;padding:16px 20px;margin-bottom:12px;">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
         <div>
           <div style="font-size:15px;font-weight:700;">${esc(c.name || '—')}</div>
-          <div style="font-size:12px;color:var(--muted);margin-top:2px;">
-            ${esc(c.stage || '—')} · ${esc(c.package || 'Package unknown')} · Owner: ${esc(c.owner || 'unassigned')}
+          ${companyLine}
+          <div style="font-size:12px;color:var(--muted);margin-top:3px;">
+            ${stageLabel} · ${packageLabel} · ${ownerLabel}
           </div>
         </div>
         <div style="text-align:right;flex-shrink:0;">
@@ -366,13 +374,14 @@ function buildClientDashboard(normalized, generatedAt) {
         </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;font-size:12px;margin-bottom:8px;">
-        <div><span style="color:var(--muted);">MRR</span> <strong>${c.mrr ? '$' + c.mrr.toLocaleString() : '—'}</strong></div>
-        <div><span style="color:var(--muted);">Last contact</span> <strong>${esc(c.last_contact || '—')}</strong>${c.days_since_contact !== null ? `<span style="color:var(--muted);"> (${c.days_since_contact}d ago)</span>` : ''}</div>
-        <div><span style="color:var(--muted);">Renewal risk</span> <strong style="color:${c.renewal_risk === 'critical' ? 'var(--red)' : c.renewal_risk === 'high' ? 'var(--orange)' : 'var(--muted)'};">${esc(c.renewal_risk || 'none')}</strong></div>
+        <div><span style="color:var(--muted);">MRR</span> <strong>${c.mrr ? '$' + c.mrr.toLocaleString() + ' AUD' : '—'}</strong></div>
+        <div><span style="color:var(--muted);">Last contact</span> <strong>${esc(c.last_contact?.slice(0,10) || '—')}</strong>${c.days_since_contact !== null ? `<span style="color:var(--muted);"> (${c.days_since_contact}d ago)</span>` : ''}</div>
+        <div><span style="color:var(--muted);">Go-live date</span> <strong>${esc(c.launch_date || '—')}</strong></div>
         <div><span style="color:var(--muted);">Confidence</span> ${confidenceBadge(c._meta?.confidence)}</div>
-        <div><span style="color:var(--muted);">Sentiment</span> <strong>${esc(c.sentiment || 'unknown')}</strong></div>
+        <div><span style="color:var(--muted);">Renewal risk</span> <strong style="color:${c.renewal_risk === 'critical' ? 'var(--red)' : c.renewal_risk === 'high' ? 'var(--orange)' : 'var(--muted)'};">${esc(c.renewal_risk || 'none')}</strong></div>
         <div><span style="color:var(--muted);">Contract end</span> <strong>${esc(c.contract_end_date || '—')}</strong></div>
       </div>
+      ${c.last_status_notes ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-style:italic;">💬 ${esc(c.last_status_notes)}</div>` : ''}
       ${c.main_blocker ? `<div style="font-size:12px;color:var(--orange);margin-bottom:6px;">🚧 Blocker: ${esc(c.main_blocker)}</div>` : ''}
       <div>${metaStatus}${alert}</div>
       ${gaps}

@@ -361,15 +361,35 @@ function normalizeFromGHLExport(raw) {
 
   const normalized = opportunities.map(opp => {
     const cf = opp.custom_fields || {};
+    const parsed = opp._parsed || {};  // shortcuts set by convertLiveApiToExportFormat
+
+    // last_contact: use last_activity_at (proxy from updatedAt in live mode)
     const lastActivityDate = toISODate(opp.last_activity_at);
     const daysSince = daysSinceDate(lastActivityDate);
     const metaCampaign = metaCampaigns.find(m => m.client_opp_id === opp.id) || null;
 
-    // Stage mapping — warn if we don't recognise the stage
+    // Stage mapping
     const mappedStage = STAGE_MAP[opp.stage_name];
     if (!mappedStage) {
-      warnings.push(`Unknown stage "${opp.stage_name}" for ${opp.name} — defaulting to "Unknown"`);
+      warnings.push(`Unknown stage "${opp.stage_name}" for ${opp.name} — defaulting to "unknown"`);
     }
+
+    // MRR: live path uses opp.mrr (set by converter); export path uses cf.mrr
+    const mrr = opp.mrr
+      ? opp.mrr
+      : (cf.mrr ? parseInt(cf.mrr, 10) : null);
+
+    // Package: live path uses _parsed.service_package; export path uses cf.package
+    const servicePackage = parsed.service_package || cf.package || null;
+
+    // Launch/go-live date: live path uses _parsed.go_live_date; export path uses cf.launch_date
+    const launchDate = parsed.go_live_date || toISODate(cf.launch_date) || null;
+
+    // Last contact notes (live only — from GHL custom field)
+    const statusNotes = parsed.last_status_notes || cf.last_meeting_notes || null;
+
+    // Owner: GHL returns user ID, not name — store as-is for now
+    const owner = opp.assigned_to || cf.owner || null;
 
     const { score: healthScore, basis: healthBasis } = calculateHealthScore(
       {
@@ -380,7 +400,6 @@ function normalizeFromGHLExport(raw) {
       metaCampaign
     );
 
-    // Prefer explicit health_score from custom_fields if available and plausible
     const explicitScore = cf.health_score ? parseInt(cf.health_score, 10) : null;
     const finalScore = (explicitScore !== null && explicitScore >= 0 && explicitScore <= 100)
       ? explicitScore
@@ -388,34 +407,57 @@ function normalizeFromGHLExport(raw) {
 
     const { sentiment, basis: sentimentBasis } = inferSentiment(opp);
 
+    // Confidence scoring:
+    //   high   = identity + stage + owner + MRR + at least one date signal
+    //   medium = identity + stage + (MRR or owner or launch_date)
+    //   low    = identity + stage only, or missing multiple key fields
     const missingFields = [];
-    if (!cf.mrr) missingFields.push('mrr');
-    if (!cf.launch_date) missingFields.push('launch_date');
-    if (!metaCampaign) missingFields.push('meta_status (no campaign data)');
+    if (!mrr)        missingFields.push('mrr');
+    if (!owner)      missingFields.push('owner');
+    if (!launchDate) missingFields.push('launch_date');
+    if (!metaCampaign) missingFields.push('meta_status');
+    if (!lastActivityDate) missingFields.push('last_contact');
+
+    let confidence;
+    const hasIdentity  = !!(opp.name && mappedStage);
+    const hasOwner     = !!owner;
+    const hasMRR       = !!mrr;
+    const hasDateSignal = !!(launchDate || lastActivityDate);
+    if (hasIdentity && hasOwner && hasMRR && hasDateSignal) {
+      confidence = 'high';
+    } else if (hasIdentity && (hasMRR || hasOwner || hasDateSignal)) {
+      confidence = 'medium';
+    } else {
+      confidence = 'low';
+    }
 
     return {
       _meta: {
-        schema_version: '1.0',
-        source: raw._example ? 'ghl_export_example' : 'ghl_export',
+        schema_version: '1.1',
+        source: raw._source === 'ghl_live_api' ? 'ghl_live_api' : (raw._example ? 'ghl_export_example' : 'ghl_export'),
         source_record_id: opp.id,
         normalized_at: new Date().toISOString(),
         data_mode: DATA_MODE,
-        confidence: missingFields.length > 2 ? 'low' : missingFields.length > 0 ? 'medium' : 'high',
+        confidence,
         missing_fields: missingFields,
         notes: warnings.filter(w => w.includes(opp.name)).join('; ') || null,
       },
 
       id: `cli_ghl_${opp.id}`,
-      name: opp.name.replace(/ — .*$/, '').trim(),  // strip "— Package Name" suffix
-      industry: inferIndustry(opp.tags, opp.name),
-      location: inferLocation(opp.tags),
-      package: cf.package || null,
-      mrr: cf.mrr ? parseInt(cf.mrr, 10) : null,
+      name: opp.name.replace(/ — .*$/, '').trim(),
+      company: opp.contact_company || null,
+      contact_email: opp.contact_email || null,
+      contact_phone: opp.contact_phone || null,
+      industry: inferIndustry(opp.tags || opp.contact_tags || [], opp.name),
+      location: inferLocation(opp.tags || opp.contact_tags || []),
+      package: servicePackage,
+      mrr,
 
       stage: mappedStage || 'unknown',
-      ghl_stage: opp.stage_name || null,   // original GHL stage name, preserved verbatim
-      owner: opp.assigned_to || null,
-      launch_date: toISODate(cf.launch_date),
+      ghl_stage: opp.stage_name || null,
+      owner,
+      owner_id: opp.assigned_to || null,
+      launch_date: launchDate,
       contract_end_date: toISODate(opp.close_date),
 
       health_score: finalScore,
@@ -425,21 +467,22 @@ function normalizeFromGHLExport(raw) {
       sentiment_basis: sentimentBasis,
 
       main_blocker: cf.blocker || null,
-      next_action: null,  // Not in GHL export — must be added manually or inferred
+      next_action: null,
 
       last_contact: lastActivityDate,
       days_since_contact: daysSince,
       renewal_risk: cf.renewal_risk || null,
+      last_status_notes: statusNotes,
 
       ghl_status: {
         sub_account: cf.ghl_sub_account ? 'active' : 'unknown',
         pipeline_configured: true,
-        automations_live: null,      // Not in export — requires GHL API call
-        ai_agent: null,              // Not in export — requires GHL API call
-        last_ghl_login_days_ago: null,  // Requires GHL API
-        open_conversations: null,       // Requires GHL Conversations API
+        automations_live: null,
+        ai_agent: null,
+        last_ghl_login_days_ago: null,
+        open_conversations: null,
         booked_appointments_this_month: countUpcomingAppointments(opp.appointments),
-        _source: 'ghl_export',
+        _source: raw._source === 'ghl_live_api' ? 'ghl_live_api' : 'ghl_export',
         _synced_at: exportedAt,
       },
 
@@ -465,7 +508,7 @@ function normalizeFromGHLExport(raw) {
         _synced_at: null,
       },
 
-      open_tasks: [],  // Loaded separately from sample-data/tasks.json if needed
+      open_tasks: [],
       notes: (opp.notes || []).map(n => n.body).join('\n\n') || null,
       last_meeting_summary: cf.last_meeting_notes || null,
       next_internal_owner_action: null,
@@ -534,63 +577,139 @@ function countUpcomingAppointments(appointments) {
   }).length;
 }
 
+// ── GHL Custom Field ID Map ───────────────────────────────────────────────────
+// GHL custom fields are identified by opaque IDs, not human-readable keys.
+// Map known IDs to AgencyOS field names here.
+// Run: npm run ghl:inspect-fields to discover new IDs.
+
+const GHL_CUSTOM_FIELD_IDS = {
+  '6YP0epRJgFcEFRXNvs3A': 'service_package',   // array  — e.g. ["TAI - Scale"]
+  '7l3QYPJvXdeUvnYfaoL3': 'last_status_notes',  // string — last status / blocker note
+  'GofF5d1KCIkzHsIPYA5Y': 'go_live_date',        // date   — ms timestamp
+  'KRc5ChYFVmA0vG8NNDPS': 'mrr_string',          // string — e.g. "AU $1100 - TAI Respond"
+};
+
+// Extract the actual value from a GHL customField object (supports all field types).
+function extractCustomFieldValue(field) {
+  if (field.fieldValueArray  != null) return field.fieldValueArray;
+  if (field.fieldValueString != null) return field.fieldValueString;
+  if (field.fieldValueDate   != null) return field.fieldValueDate;   // ms timestamp
+  if (field.fieldValueNumber != null) return field.fieldValueNumber;
+  if (field.field_value      != null) return field.field_value;      // legacy key fallback
+  return null;
+}
+
 // ── Live API format converter ─────────────────────────────────────────────────
 // The real GHL API (/opportunities/search) returns a different shape from the
 // example export file. Key differences:
-//   - camelCase fields (monetaryValue, pipelineStageId, assignedTo, lastActivityAt)
-//   - customFields is an ARRAY of {id, key, field_value} objects, not a flat object
-//   - stage_name must be resolved from the _resolved helper added by fetch-ghl-pipeline.js
+//   - camelCase fields (monetaryValue, pipelineStageId, assignedTo)
+//   - customFields is an ARRAY of {id, type, fieldValueString/Array/Date} objects
+//     NOT a flat key→value object, and NOT keyed by human-readable names
+//   - lastActivityAt is NOT returned by the API — use updatedAt as proxy
+//   - stage_name resolved from _resolved helper added by fetch-ghl-pipeline.js
+//   - A contact may have multiple opportunities — deduplicate by contactId
 //   - No embedded meta_campaign_data (Meta data is a separate API — Phase 3)
-//
-// This function converts the live API shape into the export format expected by
-// normalizeFromGHLExport(), so the rest of the pipeline stays unchanged.
 
 function convertLiveApiToExportFormat(liveData) {
   const opportunities = liveData.opportunities || [];
   const fetchedAt = liveData._fetched_at || new Date().toISOString();
 
   const converted = opportunities.map(opp => {
-    // Convert customFields array → flat object (keyed by field key)
+    // Parse customFields array by ID → flat named object
     const customFields = {};
     for (const field of (opp.customFields || [])) {
-      if (field.key) {
-        customFields[field.key] = field.field_value ?? null;
+      const agencyName = GHL_CUSTOM_FIELD_IDS[field.id];
+      const val = extractCustomFieldValue(field);
+      if (agencyName && val != null) {
+        customFields[agencyName] = val;
+      }
+      // Always store unmapped fields by their raw ID so inspect can still see them
+      if (!agencyName && val != null) {
+        customFields[`_ghl_${field.id}`] = val;
       }
     }
 
-    // Use the resolved stage name added by the fetch script, or fall back to the ID
+    // Parse MRR: prefer monetary_value (numeric), fall back to parsing mrr_string
+    let mrr = opp.monetaryValue > 0 ? opp.monetaryValue : null;
+    if (!mrr && customFields.mrr_string) {
+      const parsed = parseInt(String(customFields.mrr_string).replace(/[^0-9]/g, ''), 10);
+      if (!isNaN(parsed) && parsed > 0) mrr = parsed;
+    }
+
+    // Go-live date: stored as ms timestamp in GHL date fields
+    let goLiveDate = null;
+    if (customFields.go_live_date) {
+      goLiveDate = new Date(customFields.go_live_date).toISOString().slice(0, 10);
+    }
+
+    // Service package: stored as array ["TAI - Scale"] → first value as string
+    const servicePackage = Array.isArray(customFields.service_package)
+      ? customFields.service_package[0] || null
+      : customFields.service_package || null;
+
+    // Use the resolved stage name added by the fetch script
     const stageName = opp._resolved?.stage_name || opp.pipelineStageId || null;
+
+    // last_activity_at: GHL does not return this field — use updatedAt as proxy
+    const lastActivityAt = opp.updatedAt || opp.lastStageChangeAt || null;
 
     return {
       id: opp.id,
       name: opp.name || '',
-      contact_id: opp.contact?.id || null,
+      contact_id: opp.contactId || opp.contact?.id || null,
       contact_name: opp.contact?.name || null,
+      contact_company: opp.contact?.companyName || null,
       contact_email: opp.contact?.email || null,
       contact_phone: opp.contact?.phone || null,
+      contact_tags: opp.contact?.tags || [],
       pipeline_id: opp.pipelineId || null,
       pipeline_name: opp._resolved?.pipeline_name || null,
       stage_id: opp.pipelineStageId || null,
       stage_name: stageName,
       status: opp.status || 'open',
       monetary_value: opp.monetaryValue || null,
+      mrr,
       assigned_to: opp.assignedTo || null,
       created_at: opp.createdAt || null,
       updated_at: opp.updatedAt || null,
-      last_activity_at: opp.lastActivityAt || null,
+      last_activity_at: lastActivityAt,
       close_date: opp.closeDate || null,
-      tags: opp.tags || [],
+      tags: opp.tags || opp.contact?.tags || [],
       custom_fields: customFields,
+      // Parsed custom field shortcuts — used directly by normalizeFromGHLExport
+      _parsed: {
+        service_package: servicePackage,
+        go_live_date: goLiveDate,
+        last_status_notes: customFields.last_status_notes || null,
+        mrr_string: customFields.mrr_string || null,
+      },
       notes: opp.notes || [],
       appointments: opp.appointments || [],
     };
   });
 
+  // Deduplicate: one active opportunity per contact.
+  // When a contact has multiple opps, keep the most recently updated one.
+  const byContact = new Map();
+  for (const opp of converted) {
+    const key = opp.contact_id || opp.id;
+    const existing = byContact.get(key);
+    if (!existing || (opp.updated_at || '') > (existing.updated_at || '')) {
+      byContact.set(key, opp);
+    }
+  }
+  const deduped = Array.from(byContact.values());
+
+  if (deduped.length < converted.length) {
+    const removed = converted.length - deduped.length;
+    console.log(`   ℹ️  Deduplication: removed ${removed} duplicate opportunit${removed === 1 ? 'y' : 'ies'} (kept most recent per contact)`);
+  }
+
   return {
     _source: 'ghl_live_api',
     _fetched_at: fetchedAt,
     _location_id: liveData._location_id,
-    opportunities: converted,
+    opportunities: deduped,
     // Meta campaign data is not available via GHL API — must come from Meta API (Phase 3)
     meta_campaign_data: [],
   };
