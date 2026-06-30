@@ -1,0 +1,21 @@
+{
+  "name": "agency-os",
+  "version": "0.4.0",
+  "description": "AgencyOS — AI-native operating hub for RT Digital",
+  "type": "module",
+  "scripts": {
+    "normalize": "node scripts/normalize-ghl-pipeline.js",
+    "risk-briefing": "node scripts/run-client-risk-briefing.js",
+    "status": "node scripts/data-status.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.55.0",
+    "dotenv": "^16.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "author": "Jesse Allan / RT Digital",
+  "license": "UNLICENSED",
+  "private": true
+}

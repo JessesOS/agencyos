@@ -498,6 +498,9 @@
       <a class="nav-item" href="client-command-center.html">
         <span class="icon">◎</span> Client Command Center
       </a>
+      <a class="nav-item" href="live-data-status.html">
+        <span class="icon">◉</span> Live Data Status
+      </a>
       <a class="nav-item" href="#">
         <span class="icon">↻</span> Active Pipeline
       </a>
@@ -963,6 +966,37 @@
               <div class="body">Cleaning and plumbing campaigns are running 2–4x the CPL of trade clients. Consider revising CPL targets at onboarding for non-tradie ICPs or adjusting the offer structure.</div>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Sprint 4 — Live Data & Agent Infrastructure -->
+      <div class="section">
+        <div class="section-title">Sprint 4 — Live Data &amp; Agent Infrastructure</div>
+        <div class="grid-3">
+          <a href="live-data-status.html" style="text-decoration:none;">
+            <div class="dept-card" style="border-color:rgba(52,211,153,0.2);">
+              <div class="dept-icon" style="background:rgba(52,211,153,0.12); color:#34d399;">◉</div>
+              <div class="dept-name">Live Data Status</div>
+              <div class="dept-desc">Data source health, normalization status, agent readiness, quality checks, and next integration steps.</div>
+              <div class="dept-status"><span class="pill pill-blue">6 clients normalized</span></div>
+            </div>
+          </a>
+          <a href="../docs/live-data-architecture.md" style="text-decoration:none;">
+            <div class="dept-card">
+              <div class="dept-icon" style="background:rgba(79,124,255,0.12);">⟳</div>
+              <div class="dept-name">Data Architecture</div>
+              <div class="dept-desc">Live system intake, normalization pipeline, data modes (mock → live), and consumption patterns for agents and dashboards.</div>
+              <div class="dept-status"><span class="pill" style="background:rgba(79,124,255,0.12);color:#4f7cff;">Architecture doc</span></div>
+            </div>
+          </a>
+          <a href="../agents/runtime/client-risk-agent-example.md" style="text-decoration:none;">
+            <div class="dept-card">
+              <div class="dept-icon" style="background:rgba(124,106,247,0.12);">🤖</div>
+              <div class="dept-name">Client Risk Agent</div>
+              <div class="dept-desc">Level 2 file agent — reads normalized data, calls Claude, writes a risk briefing with draft messages for human approval. Run: <code style="color:#22c55e;font-size:11px;">npm run risk-briefing</code></div>
+              <div class="dept-status"><span class="pill pill-blue">Example output available</span></div>
+            </div>
+          </a>
         </div>
       </div>
 

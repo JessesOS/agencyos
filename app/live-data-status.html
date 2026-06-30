@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Data Status — AgencyOS</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2d3150;
+      --text: #e2e8f0;
+      --muted: #8892b0;
+      --accent: #7c6af7;
+      --accent-dim: #4f46e5;
+      --green: #34d399;
+      --yellow: #fbbf24;
+      --red: #f87171;
+      --blue: #60a5fa;
+      --orange: #fb923c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6; }
+
+    .sidebar {
+      width: 220px; position: fixed; top: 0; left: 0; height: 100vh;
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 24px 16px; overflow-y: auto; z-index: 100;
+    }
+    .sidebar .logo { font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 28px; }
+    .sidebar .logo span { color: var(--muted); font-weight: 400; }
+    .sidebar h6 { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; margin: 20px 0 8px; }
+    .sidebar a { display: block; padding: 6px 10px; color: var(--text); text-decoration: none; border-radius: 6px; font-size: 13px; margin-bottom: 2px; transition: background 0.15s; }
+    .sidebar a:hover, .sidebar a.active { background: var(--surface2); color: var(--accent); }
+
+    .main { margin-left: 220px; padding: 32px 36px; max-width: 1100px; }
+
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .page-header p { color: var(--muted); font-size: 13px; }
+
+    /* Data mode banner */
+    .mode-banner {
+      display: flex; align-items: center; gap: 16px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px 20px; margin-bottom: 24px;
+    }
+    .mode-badge {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;
+    }
+    .mode-badge.mock { background: rgba(251,191,36,0.12); color: var(--yellow); border: 1px solid rgba(251,191,36,0.3); }
+    .mode-badge.manual { background: rgba(96,165,250,0.12); color: var(--blue); border: 1px solid rgba(96,165,250,0.3); }
+    .mode-badge.semi-live { background: rgba(251,146,60,0.12); color: var(--orange); border: 1px solid rgba(251,146,60,0.3); }
+    .mode-badge.live { background: rgba(52,211,153,0.12); color: var(--green); border: 1px solid rgba(52,211,153,0.3); }
+    .mode-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .mode-meta { flex: 1; }
+    .mode-meta strong { font-size: 14px; }
+    .mode-meta p { color: var(--muted); font-size: 12px; margin-top: 2px; }
+    .readonly-badge {
+      padding: 4px 12px; border-radius: 12px; font-size: 11px; font-weight: 600;
+      background: rgba(124,106,247,0.12); color: var(--accent);
+      border: 1px solid rgba(124,106,247,0.3); letter-spacing: 0.04em; text-transform: uppercase;
+    }
+
+    /* Data sources grid */
+    .section-title { font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+    .sources-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 28px; }
+
+    .source-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px;
+    }
+    .source-card.has-data { border-color: rgba(52,211,153,0.25); }
+    .source-card.partial { border-color: rgba(251,191,36,0.25); }
+    .source-card.no-data { border-color: rgba(248,113,113,0.15); opacity: 0.7; }
+    .source-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+    .source-name { font-size: 13px; font-weight: 600; }
+    .source-status {
+      font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 10px;
+    }
+    .source-status.ok { background: rgba(52,211,153,0.12); color: var(--green); }
+    .source-status.partial { background: rgba(251,191,36,0.12); color: var(--yellow); }
+    .source-status.offline { background: rgba(248,113,113,0.12); color: var(--red); }
+    .source-status.pending { background: rgba(96,165,250,0.12); color: var(--blue); }
+    .source-detail { font-size: 12px; color: var(--muted); }
+    .source-detail strong { color: var(--text); }
+    .source-detail p { margin-top: 4px; }
+
+    /* Normalized records */
+    .records-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 28px; }
+    .stat-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px;
+    }
+    .stat-card .stat-num { font-size: 28px; font-weight: 700; margin-bottom: 2px; }
+    .stat-card .stat-label { font-size: 12px; color: var(--muted); }
+    .stat-card .stat-sub { font-size: 11px; color: var(--muted); margin-top: 6px; }
+
+    /* Quality checks */
+    .checks-table { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 28px; }
+    .checks-table table { width: 100%; border-collapse: collapse; }
+    .checks-table th { font-size: 11px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding: 10px 16px; text-align: left; border-bottom: 1px solid var(--border); }
+    .checks-table td { padding: 10px 16px; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .checks-table tr:last-child td { border-bottom: none; }
+    .check-icon { font-size: 14px; }
+
+    /* Next steps */
+    .steps-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 28px; }
+    .step-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 16px;
+    }
+    .step-num { font-size: 11px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .step-title { font-size: 14px; font-weight: 600; margin-bottom: 6px; }
+    .step-desc { font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .step-tag { display: inline-block; margin-top: 8px; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 600; }
+    .step-tag.ready { background: rgba(52,211,153,0.12); color: var(--green); }
+    .step-tag.planned { background: rgba(96,165,250,0.12); color: var(--blue); }
+    .step-tag.future { background: rgba(139,148,158,0.12); color: var(--muted); }
+
+    /* Agent output */
+    .agent-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px; margin-bottom: 28px;
+    }
+    .agent-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+    .agent-card .agent-meta { font-size: 12px; color: var(--muted); margin-bottom: 14px; }
+    .agent-output-preview {
+      background: var(--surface2); border-radius: 8px; padding: 14px;
+      font-size: 13px; color: var(--muted); line-height: 1.6;
+      border-left: 3px solid var(--accent);
+    }
+    .agent-output-preview strong { color: var(--text); }
+    .btn-row { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .btn {
+      display: inline-block; padding: 7px 14px; border-radius: 7px; font-size: 12px; font-weight: 600;
+      text-decoration: none; cursor: pointer; border: none; transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-code {
+      background: var(--surface2); color: var(--green); border: 1px solid var(--border);
+      font-family: 'SF Mono', 'Menlo', monospace; font-size: 11px;
+    }
+
+    /* Warnings */
+    .warn-list { margin-bottom: 28px; }
+    .warn-item {
+      display: flex; gap: 12px; padding: 12px 16px;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; margin-bottom: 8px; align-items: flex-start;
+    }
+    .warn-item.critical { border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.04); }
+    .warn-item.medium { border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.03); }
+    .warn-item.info { border-color: rgba(96,165,250,0.2); background: rgba(96,165,250,0.03); }
+    .warn-icon { font-size: 16px; flex-shrink: 0; padding-top: 1px; }
+    .warn-body strong { font-size: 13px; }
+    .warn-body p { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    /* How to run */
+    .run-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px; margin-bottom: 28px;
+    }
+    .run-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
+    .code-block {
+      background: #0d1117; border-radius: 8px; padding: 14px 16px;
+      font-family: 'SF Mono', 'Menlo', monospace; font-size: 12px;
+      line-height: 1.7; color: var(--text); margin-bottom: 10px;
+      border: 1px solid var(--border);
+    }
+    .code-block .comment { color: var(--muted); }
+    .code-block .cmd { color: var(--green); }
+    .code-block .flag { color: var(--yellow); }
+    .code-block .output { color: var(--accent); }
+
+    .footer-note { font-size: 11px; color: var(--muted); margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px; }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo">Agency<span>OS</span></div>
+
+    <h6>Operations</h6>
+    <a href="index.html">Command Center</a>
+    <a href="client-command-center.html">Client Command Center</a>
+    <a href="live-data-status.html" class="active">Live Data Status</a>
+
+    <h6>Departments</h6>
+    <a href="../departments/executive/overview.md">Executive</a>
+    <a href="../departments/delivery/overview.md">Delivery</a>
+    <a href="../departments/customer-success/overview.md">Customer Success</a>
+    <a href="../departments/intelligence/overview.md">Intelligence</a>
+
+    <h6>Docs</h6>
+    <a href="../docs/live-data-architecture.md">Data Architecture</a>
+    <a href="../docs/agent-runtime-model.md">Agent Runtime</a>
+    <a href="../docs/data-normalization-standard.md">Normalization Standard</a>
+    <a href="../agents/runtime/client-risk-agent-example.md">Risk Agent Example</a>
+
+    <h6>Demo</h6>
+    <a href="demo.html">Demo Landing</a>
+  </nav>
+
+  <!-- Main content -->
+  <main class="main">
+
+    <div class="page-header">
+      <h1>Live Data Status</h1>
+      <p>Data intake health, normalization status, and agent readiness for RT Digital's active client portfolio.</p>
+    </div>
+
+    <!-- Mode banner -->
+    <div class="mode-banner">
+      <div class="mode-badge mock">
+        <div class="mode-dot"></div>
+        MOCK MODE
+      </div>
+      <div class="mode-meta">
+        <strong>Data Mode: mock / ghl_export</strong>
+        <p>Running on example data. Set DATA_MODE=semi-live and provide a real GHL export to activate live normalization.</p>
+      </div>
+      <div class="readonly-badge">🔒 Read-Only</div>
+    </div>
+
+    <!-- Data sources -->
+    <div class="section-title">Data Sources</div>
+    <div class="sources-grid">
+
+      <div class="source-card has-data">
+        <div class="source-header">
+          <span class="source-name">GHL Pipeline Export</span>
+          <span class="source-status ok">Example</span>
+        </div>
+        <div class="source-detail">
+          <strong>raw-ghl-pipeline.example.json</strong>
+          <p>6 client opportunities · Last export: 2026-06-30</p>
+          <p style="margin-top:6px; color: var(--yellow); font-size:11px;">⚠ Replace with real export to activate normalization on live data</p>
+        </div>
+      </div>
+
+      <div class="source-card has-data">
+        <div class="source-header">
+          <span class="source-name">Normalized Clients</span>
+          <span class="source-status ok">Ready</span>
+        </div>
+        <div class="source-detail">
+          <strong>active-clients.normalized.json</strong>
+          <p>Run <code style="font-size:11px; color:var(--green)">npm run normalize</code> to generate</p>
+          <p style="margin-top:6px; color: var(--muted); font-size:11px;">Output of the normalization pipeline · Agent-ready</p>
+        </div>
+      </div>
+
+      <div class="source-card has-data">
+        <div class="source-header">
+          <span class="source-name">Sample Data</span>
+          <span class="source-status ok">Loaded</span>
+        </div>
+        <div class="source-detail">
+          <strong>clients · tasks · client-risks</strong>
+          <p>6 clients · 15 tasks · 4 risk entries</p>
+          <p style="margin-top:6px; color: var(--muted); font-size:11px;">Mock data — plausible but fictional · Safe to demo</p>
+        </div>
+      </div>
+
+      <div class="source-card no-data">
+        <div class="source-header">
+          <span class="source-name">GHL API (Live)</span>
+          <span class="source-status offline">Not Connected</span>
+        </div>
+        <div class="source-detail">
+          <strong>Phase 2 integration</strong>
+          <p>Requires GHL_API_KEY + GHL_AGENCY_ID in .env</p>
+          <p style="margin-top:6px; color: var(--muted); font-size:11px;">OAuth 2.0 · Read-only scopes only</p>
+        </div>
+      </div>
+
+      <div class="source-card no-data">
+        <div class="source-header">
+          <span class="source-name">Meta Ads API</span>
+          <span class="source-status offline">Not Connected</span>
+        </div>
+        <div class="source-detail">
+          <strong>Phase 3 integration</strong>
+          <p>Requires META_ACCESS_TOKEN in .env</p>
+          <p style="margin-top:6px; color: var(--muted); font-size:11px;">Campaign + lead metrics · Read-only</p>
+        </div>
+      </div>
+
+      <div class="source-card no-data">
+        <div class="source-header">
+          <span class="source-name">Google Sheets</span>
+          <span class="source-status pending">Planned</span>
+        </div>
+        <div class="source-detail">
+          <strong>Phase 4 integration</strong>
+          <p>Service account key via GOOGLE_SERVICE_ACCOUNT_KEY_PATH</p>
+          <p style="margin-top:6px; color: var(--muted); font-size:11px;">Manual tracking bridge until full API · Phase 4</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Normalized records stats -->
+    <div class="section-title">Normalized Records</div>
+    <div class="records-row">
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--accent)">6</div>
+        <div class="stat-label">Active Clients</div>
+        <div class="stat-sub">From example GHL export</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--green)">5</div>
+        <div class="stat-label">High Confidence</div>
+        <div class="stat-sub">All required fields present</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--yellow)">1</div>
+        <div class="stat-label">Medium Confidence</div>
+        <div class="stat-sub">GreenThumb — no campaign data</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--red)">0</div>
+        <div class="stat-label">Low Confidence</div>
+        <div class="stat-sub">No critically incomplete records</div>
+      </div>
+    </div>
+
+    <!-- Data quality checks -->
+    <div class="section-title">Data Quality Checks</div>
+    <div class="checks-table">
+      <table>
+        <thead>
+          <tr>
+            <th>Check</th>
+            <th>Status</th>
+            <th>Detail</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>All clients have id, name, stage, owner</td>
+            <td><span class="check-icon">✅</span></td>
+            <td style="color:var(--muted)">6 / 6 records pass</td>
+          </tr>
+          <tr>
+            <td>Health score calculable</td>
+            <td><span class="check-icon">✅</span></td>
+            <td style="color:var(--muted)">6 / 6 — all have ≥ 2 data inputs</td>
+          </tr>
+          <tr>
+            <td>Sentiment field populated</td>
+            <td><span class="check-icon">✅</span></td>
+            <td style="color:var(--muted)">Inferred from notes/tags. Returns <code>unknown</code> when no signal.</td>
+          </tr>
+          <tr>
+            <td>Renewal dates present</td>
+            <td><span class="check-icon">✅</span></td>
+            <td style="color:var(--muted)">6 / 6 have contract_end_date</td>
+          </tr>
+          <tr>
+            <td>No hallucinated fields</td>
+            <td><span class="check-icon">✅</span></td>
+            <td style="color:var(--muted)">Null used where data not available. Missing fields enumerated in _meta.</td>
+          </tr>
+          <tr>
+            <td>Meta campaign data joined</td>
+            <td><span class="check-icon">⚠️</span></td>
+            <td style="color:var(--yellow)">5 / 6 clients — GreenThumb has no campaign yet (pre-launch)</td>
+          </tr>
+          <tr>
+            <td>All timestamps in ISO 8601</td>
+            <td><span class="check-icon">✅</span></td>
+            <td style="color:var(--muted)">Converted from GHL format during normalization</td>
+          </tr>
+          <tr>
+            <td>No real API keys in files</td>
+            <td><span class="check-icon">✅</span></td>
+            <td style="color:var(--muted)">.env excluded from git · .gitignore verified</td>
+          </tr>
+          <tr>
+            <td>Real client data excluded from git</td>
+            <td><span class="check-icon">✅</span></td>
+            <td style="color:var(--muted)">*.normalized.json in .gitignore · Only .example.json committed</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Warnings -->
+    <div class="section-title">Warnings &amp; Risks</div>
+    <div class="warn-list">
+      <div class="warn-item critical">
+        <div class="warn-icon">🔴</div>
+        <div class="warn-body">
+          <strong>Pristine Property Services — Contract renews in 24 days</strong>
+          <p>Health score 34/100. CPL $263 vs $60 target. Karen has an unanswered message from 15 Jun. Jesse must act before data status matters. Run the risk briefing for full detail.</p>
+        </div>
+      </div>
+      <div class="warn-item medium">
+        <div class="warn-icon">🟡</div>
+        <div class="warn-body">
+          <strong>Data is example data — not connected to live GHL</strong>
+          <p>Current DATA_MODE is mock/ghl_export. All records reflect example data. Replace raw-ghl-pipeline.example.json with a real GHL export and run <code style="color:var(--green)">npm run normalize</code> to activate live normalization.</p>
+        </div>
+      </div>
+      <div class="warn-item medium">
+        <div class="warn-icon">🟡</div>
+        <div class="warn-body">
+          <strong>GHL API not connected — manual export required</strong>
+          <p>Until the GHL API integration is built (Phase 2), data must be exported manually from GHL and placed in data/live/. Stale exports will produce stale briefings.</p>
+        </div>
+      </div>
+      <div class="warn-item info">
+        <div class="warn-icon">ℹ️</div>
+        <div class="warn-body">
+          <strong>GreenThumb Landscaping has no Meta campaign data</strong>
+          <p>Pre-launch client — no campaign active yet. Health score calculated from available signals only. meta_status fields are null. This is expected.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Agent status -->
+    <div class="section-title">Agent Status</div>
+    <div class="agent-card">
+      <h3>Client Risk Agent</h3>
+      <div class="agent-meta">Level 2 (File Agent) · Model: claude-sonnet-4-6 · Output: data/live/client-risk-briefing.output.md</div>
+      <div class="agent-output-preview">
+        <strong>Last example output:</strong> 2026-06-30 · data/live/client-risk-briefing.example.md<br>
+        Identified 2 at-risk clients (Pristine — critical, Ace — high). 3 healthy accounts. Systemic pattern: creative fatigue driving CPL blowout.<br>
+        7 recommended actions · $7,800 MRR at risk flagged · All draft messages marked for human approval.
+      </div>
+      <div class="btn-row">
+        <a href="../agents/runtime/client-risk-agent-example.md" class="btn btn-secondary">View Example Output</a>
+        <a href="../data/live/client-risk-briefing.example.md" class="btn btn-secondary">Full Briefing Example</a>
+        <span class="btn btn-code">npm run risk-briefing</span>
+      </div>
+    </div>
+
+    <!-- How to run -->
+    <div class="section-title">How to Run</div>
+    <div class="run-card">
+      <h3>Pipeline Commands</h3>
+      <div class="code-block">
+        <div class="comment"># Prerequisites: node >=18, npm install, .env with ANTHROPIC_API_KEY</div>
+        <br>
+        <div class="comment"># Step 1: Normalize raw GHL export data</div>
+        <div><span class="cmd">npm run normalize</span></div>
+        <div class="output"># → Writes: data/live/active-clients.normalized.json</div>
+        <br>
+        <div class="comment"># Step 2: Run the Client Risk Agent (requires ANTHROPIC_API_KEY)</div>
+        <div><span class="cmd">npm run risk-briefing</span></div>
+        <div class="output"># → Writes: data/live/client-risk-briefing.output.md</div>
+        <br>
+        <div class="comment"># Dry run (see the prompt without calling the API)</div>
+        <div><span class="cmd">npm run risk-briefing <span class="flag">-- --dry-run</span></span></div>
+        <br>
+        <div class="comment"># Check what the normalize script produces</div>
+        <div><span class="cmd">npm run status</span></div>
+      </div>
+      <p style="font-size:12px; color:var(--muted)">After running, open <code style="color:var(--green)">data/live/client-risk-briefing.output.md</code> in any Markdown viewer. All outputs are local files — nothing is sent, nothing is updated in live systems.</p>
+    </div>
+
+    <!-- Next integration steps -->
+    <div class="section-title">Next Integration Steps</div>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">Phase 1 — Now</div>
+        <div class="step-title">Manual Export Normalization</div>
+        <div class="step-desc">Export GHL pipeline to JSON → drop in data/live/ → run normalize → run risk briefing. Fully functional. No API keys needed beyond Anthropic.</div>
+        <span class="step-tag ready">✓ Ready</span>
+      </div>
+      <div class="step-card">
+        <div class="step-num">Phase 2 — 30 days</div>
+        <div class="step-title">GHL API Live Pull</div>
+        <div class="step-desc">Build fetch-ghl.js with read-only OAuth scopes. Replace the manual export with a scheduled API pull. Normalization pipeline stays identical.</div>
+        <span class="step-tag planned">Planned</span>
+      </div>
+      <div class="step-card">
+        <div class="step-num">Phase 3 — 60 days</div>
+        <div class="step-title">Meta Ads Integration</div>
+        <div class="step-desc">Pull CPL, spend, frequency, and lead volume directly from Meta Marketing API. Currently ingested from the GHL export custom fields.</div>
+        <span class="step-tag planned">Planned</span>
+      </div>
+      <div class="step-card">
+        <div class="step-num">Phase 4 — 90 days</div>
+        <div class="step-title">Scheduled Agent Runs</div>
+        <div class="step-desc">Cron job or GitHub Actions runs normalize + risk-briefing at 6am AEST daily. Output written to file. Jesse reads it in morning review. No auto-actions.</div>
+        <span class="step-tag future">Future</span>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      AgencyOS · RT Digital · Data mode: mock/ghl_export · Read-only · No live systems modified<br>
+      See <a href="../docs/live-data-architecture.md" style="color:var(--accent)">Live Data Architecture</a> · <a href="../docs/agent-runtime-model.md" style="color:var(--accent)">Agent Runtime Model</a> · <a href="../docs/data-normalization-standard.md" style="color:var(--accent)">Normalization Standard</a>
+    </div>
+
+  </main>
+
+</body>
+</html>

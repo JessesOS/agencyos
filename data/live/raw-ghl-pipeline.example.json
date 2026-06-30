@@ -1,0 +1,262 @@
+{
+  "_example": true,
+  "_note": "This is example data mirroring the structure of a GoHighLevel pipeline export or API response. Replace with real exported data when running against a live account. All client names and contact details are fictional.",
+  "_source": "ghl_opportunity_export",
+  "_exported_at": "2026-06-30T06:00:00Z",
+
+  "location_id": "loc_brisbane_example",
+  "location_name": "RT Digital — Agency Account",
+
+  "opportunities": [
+    {
+      "id": "opp_001",
+      "name": "Sharp Edge Electrical — New Lead Package",
+      "contact_id": "con_001",
+      "contact_name": "Craig Whitfield",
+      "contact_email": "craig@example-electrical.com.au",
+      "contact_phone": "+61400000001",
+      "pipeline_id": "pipe_main",
+      "pipeline_name": "RT Digital Active Clients",
+      "stage_id": "stage_optimisation",
+      "stage_name": "Optimisation",
+      "status": "open",
+      "monetary_value": 5500,
+      "assigned_to": "Jesse Allan",
+      "created_at": "2026-02-01T09:00:00Z",
+      "updated_at": "2026-06-27T14:30:00Z",
+      "last_activity_at": "2026-06-27T14:30:00Z",
+      "close_date": "2026-08-01",
+      "tags": ["full-funnel", "active", "brisbane", "electrical"],
+      "custom_fields": {
+        "package": "Full-Funnel Partner",
+        "mrr": "5500",
+        "launch_date": "2026-02-22",
+        "health_score": "88",
+        "ghl_sub_account": "sharp-edge-electrical",
+        "meta_campaign_id": "camp_001",
+        "last_meeting_notes": "June 18 — reviewed results (24 leads, CPL $38). Craig happy. Mentioned Gold Coast expansion.",
+        "renewal_risk": "low"
+      },
+      "notes": [
+        {
+          "id": "note_001",
+          "body": "Strong performer. Craig is engaged and referring clients. Expansion conversation on the cards.",
+          "created_at": "2026-06-18T10:00:00Z",
+          "created_by": "Jesse Allan"
+        }
+      ],
+      "appointments": [
+        {
+          "id": "apt_001",
+          "title": "Monthly Review — Sharp Edge",
+          "start_time": "2026-07-15T10:00:00Z",
+          "status": "confirmed"
+        }
+      ]
+    },
+    {
+      "id": "opp_002",
+      "name": "Ace Plumbing & Gas — Growth Engine",
+      "contact_id": "con_002",
+      "contact_name": "Tony Marsden",
+      "contact_email": "tony@example-plumbing.com.au",
+      "contact_phone": "+61400000002",
+      "pipeline_id": "pipe_main",
+      "pipeline_name": "RT Digital Active Clients",
+      "stage_id": "stage_at_risk",
+      "stage_name": "At Risk",
+      "status": "open",
+      "monetary_value": 3000,
+      "assigned_to": "Jesse Allan",
+      "created_at": "2026-03-15T09:00:00Z",
+      "updated_at": "2026-06-18T11:00:00Z",
+      "last_activity_at": "2026-06-18T11:00:00Z",
+      "close_date": "2026-09-28",
+      "tags": ["growth-engine", "active", "sydney", "plumbing", "watch"],
+      "custom_fields": {
+        "package": "Growth Engine",
+        "mrr": "3000",
+        "launch_date": "2026-03-28",
+        "health_score": "61",
+        "ghl_sub_account": "ace-plumbing-gas",
+        "meta_campaign_id": "camp_002",
+        "last_meeting_notes": "June 18 — brief call. Tony mentioned leads feel slow. No escalation yet.",
+        "renewal_risk": "medium"
+      },
+      "notes": [
+        {
+          "id": "note_002",
+          "body": "Tony less responsive than month 1. CPL at $135 vs $75 target. Frequency at 3.8 — needs creative refresh.",
+          "created_at": "2026-06-22T09:00:00Z",
+          "created_by": "Jesse Allan"
+        }
+      ],
+      "appointments": []
+    },
+    {
+      "id": "opp_003",
+      "name": "Pristine Property Services — Full-Funnel",
+      "contact_id": "con_003",
+      "contact_name": "Karen O'Neill",
+      "contact_email": "karen@example-cleaning.com.au",
+      "contact_phone": "+61400000003",
+      "pipeline_id": "pipe_main",
+      "pipeline_name": "RT Digital Active Clients",
+      "stage_id": "stage_at_risk",
+      "stage_name": "At Risk",
+      "status": "open",
+      "monetary_value": 4800,
+      "assigned_to": "Jesse Allan",
+      "created_at": "2026-01-10T09:00:00Z",
+      "updated_at": "2026-06-14T15:00:00Z",
+      "last_activity_at": "2026-06-14T15:00:00Z",
+      "close_date": "2026-07-24",
+      "tags": ["full-funnel", "active", "melbourne", "cleaning", "at-risk", "urgent"],
+      "custom_fields": {
+        "package": "Full-Funnel Partner",
+        "mrr": "4800",
+        "launch_date": "2026-01-24",
+        "health_score": "34",
+        "ghl_sub_account": "pristine-property-services",
+        "meta_campaign_id": "camp_003",
+        "last_meeting_notes": "Jun 14 — Karen messaged: CPL $312 vs $60 discussed. Frustrated. No personal response yet.",
+        "renewal_risk": "critical"
+      },
+      "notes": [
+        {
+          "id": "note_003",
+          "body": "URGENT: Karen sent frustrated message 15 days ago. Contract renews Jul 24. Jesse must call personally.",
+          "created_at": "2026-06-29T09:00:00Z",
+          "created_by": "Jesse Allan"
+        }
+      ],
+      "appointments": []
+    },
+    {
+      "id": "opp_004",
+      "name": "Total Roof Solutions — Lead Machine",
+      "contact_id": "con_004",
+      "contact_name": "Darren Kowalski",
+      "contact_email": "darren@example-roofing.com.au",
+      "contact_phone": "+61400000004",
+      "pipeline_id": "pipe_main",
+      "pipeline_name": "RT Digital Active Clients",
+      "stage_id": "stage_optimisation",
+      "stage_name": "Optimisation",
+      "status": "open",
+      "monetary_value": 2000,
+      "assigned_to": "Jesse Allan",
+      "created_at": "2026-04-20T09:00:00Z",
+      "updated_at": "2026-06-26T16:00:00Z",
+      "last_activity_at": "2026-06-26T16:00:00Z",
+      "close_date": "2026-08-05",
+      "tags": ["lead-machine", "active", "perth", "roofing"],
+      "custom_fields": {
+        "package": "Lead Machine",
+        "mrr": "2000",
+        "launch_date": "2026-05-05",
+        "health_score": "82",
+        "ghl_sub_account": "total-roof-solutions",
+        "meta_campaign_id": "camp_004",
+        "last_meeting_notes": "June 26 — CPL $44 vs $50 target. Darren mentioned follow-up is getting hard to keep up with.",
+        "renewal_risk": "low"
+      },
+      "notes": [],
+      "appointments": [
+        {
+          "id": "apt_002",
+          "title": "Growth Engine Upgrade Conversation",
+          "start_time": "2026-07-10T11:00:00Z",
+          "status": "tentative"
+        }
+      ]
+    },
+    {
+      "id": "opp_005",
+      "name": "GreenThumb Landscaping — Growth Engine",
+      "contact_id": "con_005",
+      "contact_name": "Sam Nguyen",
+      "contact_email": "sam@example-landscaping.com.au",
+      "contact_phone": "+61400000005",
+      "pipeline_id": "pipe_main",
+      "pipeline_name": "RT Digital Active Clients",
+      "stage_id": "stage_build",
+      "stage_name": "Build In Progress",
+      "status": "open",
+      "monetary_value": 2800,
+      "assigned_to": "Delivery Lead",
+      "created_at": "2026-05-01T09:00:00Z",
+      "updated_at": "2026-06-28T14:00:00Z",
+      "last_activity_at": "2026-06-28T14:00:00Z",
+      "close_date": "2027-05-01",
+      "tags": ["growth-engine", "build", "adelaide", "landscaping", "blocked"],
+      "custom_fields": {
+        "package": "Growth Engine",
+        "mrr": "2800",
+        "launch_date": null,
+        "health_score": "75",
+        "ghl_sub_account": "greenthumb-landscaping",
+        "meta_campaign_id": null,
+        "last_meeting_notes": "June 28 — onboarding call #2. Sam committed to sending brand assets by Jul 1.",
+        "renewal_risk": "low",
+        "blocker": "Waiting on brand assets from Sam (logo + photos). Due Jul 1."
+      },
+      "notes": [],
+      "appointments": []
+    },
+    {
+      "id": "opp_006",
+      "name": "Breezy Air Conditioning — Full-Funnel",
+      "contact_id": "con_006",
+      "contact_name": "Mark Tran",
+      "contact_email": "mark@example-hvac.com.au",
+      "contact_phone": "+61400000006",
+      "pipeline_id": "pipe_main",
+      "pipeline_name": "RT Digital Active Clients",
+      "stage_id": "stage_expansion",
+      "stage_name": "Expansion Opportunity",
+      "status": "open",
+      "monetary_value": 5000,
+      "assigned_to": "Jesse Allan",
+      "created_at": "2025-11-01T09:00:00Z",
+      "updated_at": "2026-06-29T10:00:00Z",
+      "last_activity_at": "2026-06-29T10:00:00Z",
+      "close_date": "2026-11-15",
+      "tags": ["full-funnel", "active", "brisbane", "hvac", "expansion", "referral-source"],
+      "custom_fields": {
+        "package": "Full-Funnel Partner",
+        "mrr": "5000",
+        "launch_date": "2025-11-15",
+        "health_score": "91",
+        "ghl_sub_account": "breezy-air-conditioning",
+        "meta_campaign_id": "camp_005",
+        "last_meeting_notes": "June 29 — monthly review. 31 leads, CPL $89 vs $100 target. Mark confirmed opening second location in Q3.",
+        "renewal_risk": "low"
+      },
+      "notes": [
+        {
+          "id": "note_004",
+          "body": "Best performing client. Referred 2 businesses. AI voice agent booking 40% of inbound unassisted. Second location expansion very real.",
+          "created_at": "2026-06-29T10:00:00Z",
+          "created_by": "Jesse Allan"
+        }
+      ],
+      "appointments": [
+        {
+          "id": "apt_003",
+          "title": "Second Location Expansion Discussion",
+          "start_time": "2026-07-07T10:00:00Z",
+          "status": "confirmed"
+        }
+      ]
+    }
+  ],
+
+  "meta_campaign_data": [
+    { "campaign_id": "camp_001", "client_opp_id": "opp_001", "spend_mtd": 1640, "budget": 2000, "leads_mtd": 24, "cpl": 68, "target_cpl": 80, "frequency": 2.1, "alert": null },
+    { "campaign_id": "camp_002", "client_opp_id": "opp_002", "spend_mtd": 1480, "budget": 1500, "leads_mtd": 11, "cpl": 135, "target_cpl": 75, "frequency": 3.8, "alert": "high_cpl" },
+    { "campaign_id": "camp_003", "client_opp_id": "opp_003", "spend_mtd": 2100, "budget": 2500, "leads_mtd": 8, "cpl": 263, "target_cpl": 60, "frequency": 4.2, "alert": "critical_cpl" },
+    { "campaign_id": "camp_004", "client_opp_id": "opp_004", "spend_mtd": 980, "budget": 1200, "leads_mtd": 14, "cpl": 70, "target_cpl": 80, "frequency": 1.9, "alert": null },
+    { "campaign_id": "camp_005", "client_opp_id": "opp_006", "spend_mtd": 2760, "budget": 3000, "leads_mtd": 31, "cpl": 89, "target_cpl": 100, "frequency": 2.3, "alert": null }
+  ]
+}

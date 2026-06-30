@@ -450,11 +450,11 @@
     <!-- Stats bar -->
     <div class="stats-bar">
       <div class="stat-item">
-        <div class="stat-val">2</div>
+        <div class="stat-val">4</div>
         <div class="stat-lbl">Sprints Built</div>
       </div>
       <div class="stat-item">
-        <div class="stat-val">39</div>
+        <div class="stat-val">56</div>
         <div class="stat-lbl">Files</div>
       </div>
       <div class="stat-item">
@@ -537,6 +537,18 @@
         <div>
           <div class="card-title">Client Command Center</div>
           <div class="card-desc">Per-client deep dive. Stage indicator, health score, GHL + Meta status, open tasks, AI recommendations, suggested messages. Click Pristine first — it's the most compelling demo.</div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+    </div>
+
+    <!-- Sprint 4 interfaces -->
+    <div style="margin-top:12px;">
+      <a class="primary-card" href="live-data-status.html" style="display:flex; gap:16px; align-items:center; text-decoration:none;">
+        <div class="card-icon" style="background:rgba(52,211,153,0.12); font-size:20px; flex-shrink:0;">◉</div>
+        <div style="flex:1;">
+          <div class="card-title" style="margin-bottom:2px;">Live Data Status <span style="font-size:11px; font-weight:600; background:rgba(52,211,153,0.12); color:#34d399; padding:2px 8px; border-radius:10px; margin-left:8px;">Sprint 4</span></div>
+          <div class="card-desc">Data source health, normalization status, quality checks, agent readiness. The infrastructure layer behind the dashboards.</div>
         </div>
         <div class="card-arrow">→</div>
       </a>
@@ -642,19 +654,19 @@
   <!-- ── What's Next ── -->
   <div class="section" style="padding-top:0;">
     <div class="section-header">
-      <div class="section-label">What's Next</div>
-      <div class="section-title">Sprint 3 focus areas</div>
+      <div class="section-label">What's Next — Sprint 5</div>
+      <div class="section-title">After Sprint 4: live data + agent runtime complete</div>
     </div>
 
     <div class="primary-grid">
       <div class="primary-card" style="cursor:default;">
         <div class="card-icon-row">
           <div class="card-icon" style="background: var(--yellow-dim);">📋</div>
-          <span class="card-badge badge-workflow">7 Days</span>
+          <span class="card-badge badge-workflow">7–14 Days</span>
         </div>
         <div>
-          <div class="card-title">SOPs: Onboarding + Reporting</div>
-          <div class="card-desc">Document the client onboarding process step-by-step and build the monthly reporting SOP — so any team member can run them without Jesse.</div>
+          <div class="card-title">SOPs: Onboarding + Monthly Reporting</div>
+          <div class="card-desc">Document the client onboarding process step-by-step and the monthly reporting SOP — so any team member can run them without Jesse.</div>
         </div>
       </div>
 
@@ -664,10 +676,14 @@
           <span class="card-badge badge-plan">30 Days</span>
         </div>
         <div>
-          <div class="card-title">GHL API Connection</div>
-          <div class="card-desc">Connect Breezy Air sub-account as a pilot. Pull lead count, open conversations, and automation status live into the dashboard. Validate, then roll out to all accounts.</div>
+          <div class="card-title">GHL API Live Pull</div>
+          <div class="card-desc">Build fetch-ghl.js with read-only OAuth. Connect Breezy Air as a pilot. Replace manual exports with a scheduled API pull — normalization pipeline stays identical.</div>
         </div>
       </div>
+    </div>
+
+    <div style="margin-top:10px; padding:12px 16px; background:rgba(52,211,153,0.06); border:1px solid rgba(52,211,153,0.2); border-radius:8px; font-size:12px; color:#94a3b8;">
+      ✅ <strong style="color:#e2e8f0;">Sprint 4 complete:</strong> Live data architecture · GHL export normalization pipeline · Client Risk Agent (Level 2) · Live Data Status page · All interfaces updated · Read-only throughout.
     </div>
   </div>
 

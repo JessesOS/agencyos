@@ -1,0 +1,215 @@
+# Live Data Architecture
+
+**Purpose:** Explain how real operational data enters AgencyOS, how it is normalized, how it is consumed, and what is deliberately out of scope.
+
+---
+
+## Why Read-Only Comes First
+
+Every live data integration carries two risks: bad reads and bad writes.
+
+A bad read gives you wrong information and leads to a wrong decision. That's recoverable.
+
+A bad write changes something in a live system — a pipeline stage, an automation, a client message — without a human reviewing it. That's not recoverable in the same way, and for a client-facing agency it can directly damage a relationship.
+
+AgencyOS is built read-only first. The system observes, summarizes, and recommends. Humans decide and act.
+
+This is not a limitation. It is the correct architecture for an agency that values client trust above operational efficiency.
+
+---
+
+## System Overview
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    LIVE SYSTEMS                         │
+│                                                         │
+│  GoHighLevel      Google Sheets     Meta Business       │
+│  (contacts,       (manual exports,  (campaigns,         │
+│   pipeline,        team updates,     spend, CPL)        │
+│   automations)     ad hoc data)                         │
+└────────────────────────┬────────────────────────────────┘
+                         │
+                         ▼ READ ONLY
+┌─────────────────────────────────────────────────────────┐
+│                  DATA INTAKE LAYER                      │
+│                                                         │
+│  scripts/fetch-ghl.js          [Phase 2 — GHL API]      │
+│  scripts/fetch-meta.js         [Phase 3 — Meta API]     │
+│  scripts/fetch-sheets.js       [Phase 2 — Sheets API]   │
+│  scripts/ingest-manual.js      [Phase 1 — file drop]    │
+│                                                         │
+│  Input: raw exports / API responses / pasted JSON       │
+│  Output: data/live/raw-*.json                           │
+└────────────────────────┬────────────────────────────────┘
+                         │
+                         ▼ NORMALIZE
+┌─────────────────────────────────────────────────────────┐
+│                NORMALIZATION LAYER                      │
+│                                                         │
+│  scripts/normalize-ghl-pipeline.js   ◄── Sprint 4      │
+│  scripts/normalize-meta-campaigns.js [Phase 3]          │
+│  scripts/normalize-sheets-data.js    [Phase 2]          │
+│                                                         │
+│  Input: data/live/raw-*.json                            │
+│  Output: data/live/active-clients.normalized.json       │
+│          data/live/campaigns.normalized.json            │
+│          data/live/pipeline.normalized.json             │
+└────────────────────────┬────────────────────────────────┘
+                         │
+                         ▼ CONSUME
+┌─────────────────────────────────────────────────────────┐
+│              CONSUMPTION LAYER                          │
+│                                                         │
+│  Dashboards                   AI Agents                 │
+│  ┌──────────────────┐         ┌──────────────────────┐  │
+│  │ app/index.html   │         │ Client Risk Agent    │  │
+│  │ app/client-      │         │ CEO Briefing Agent   │  │
+│  │  command-        │         │ CS Reply Agent       │  │
+│  │  center.html     │         │                      │  │
+│  │ app/live-data-   │         │ Read normalized JSON │  │
+│  │  status.html     │         │ Output: briefing     │  │
+│  └──────────────────┘         │ Human reviews first  │  │
+│                               └──────────────────────┘  │
+└─────────────────────────────────────────────────────────┘
+                         │
+                         ▼ HUMAN REVIEW
+┌─────────────────────────────────────────────────────────┐
+│              HUMAN ACTION LAYER                         │
+│                                                         │
+│  Jesse / Ariana / Team                                  │
+│  Review → Approve → Act                                 │
+│                                                         │
+│  ✓ Call the client                                      │
+│  ✓ Send the drafted message                             │
+│  ✓ Update the task                                      │
+│  ✓ Change the pipeline stage in GHL (manually)          │
+└─────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Data Modes
+
+AgencyOS operates in one of four data modes, set in `.env` as `DATA_MODE`:
+
+| Mode | Description | Who uses it | Data in `data/live/` |
+|---|---|---|---|
+| `mock` | Static sample data from `sample-data/` | Demo, development | None — uses sample-data/ |
+| `manual` | Data pasted or exported manually, then normalized | Current recommended start | Normalized from manual export |
+| `semi-live` | Periodic sync from live API (daily/hourly) | After GHL standardisation | Normalized from API, timestamped |
+| `live` | Real-time webhook or frequent polling | Phase 3+ | Live with freshness indicators |
+
+**Start in `mock` mode. Move to `manual` when you have real exports to test. Move to `semi-live` only after the GHL readiness checklist is complete.**
+
+---
+
+## How Raw Data Enters the System
+
+### Phase 1 (Current): Manual Drop
+
+1. Export data from GHL (CSV or JSON from a contact/opportunity export)
+2. Export data from Google Sheets (if used for tracking)
+3. Drop file into `data/live/` folder
+4. Run `npm run normalize` — script reads the file, normalizes it, outputs to `active-clients.normalized.json`
+
+No API connection required. No credentials required. Runs locally.
+
+### Phase 2 (Next): GHL API Polling
+
+1. `scripts/fetch-ghl.js` — authenticates with GHL API using `GHL_API_KEY` from `.env`
+2. Fetches contacts, opportunities, conversations, and automation status per sub-account
+3. Writes raw response to `data/live/raw-ghl-pipeline.json`
+4. `scripts/normalize-ghl-pipeline.js` runs automatically after fetch
+5. Outputs updated `data/live/active-clients.normalized.json`
+
+Can be scheduled (cron, GitHub Actions, or a local cron job). Runs read-only.
+
+### Phase 3 (Future): Meta API
+
+Same pattern as Phase 2 but for campaign performance data.
+
+---
+
+## How Normalization Works
+
+Raw data from GHL looks different from raw data from Google Sheets. The normalization layer converts both into the AgencyOS client schema.
+
+The AgencyOS schema is defined in `docs/data-normalization-standard.md`.
+
+Key principles:
+- **Every normalized record has a source tag** — where the data came from
+- **Every normalized record has a timestamp** — when it was last synced
+- **Missing fields are explicit** — `null`, not absent or empty string
+- **No fields are invented** — if the source doesn't have it, the normalized record doesn't hallucinate it
+- **Confidence levels are included** — some fields are inferred (e.g., sentiment from message content); these are flagged
+
+---
+
+## How Dashboards Consume Normalized Data
+
+The HTML dashboards currently use inline mock data. In Phase 2, they will load from `data/live/active-clients.normalized.json` via a fetch call.
+
+Pattern (to be implemented):
+```javascript
+// In app/index.html or app/client-command-center.html
+const response = await fetch('../data/live/active-clients.normalized.json');
+const clients = await response.json();
+// Render using existing dashboard logic
+```
+
+Until that is wired up, the dashboards show static data. The `app/live-data-status.html` page shows current data mode and when the last sync occurred.
+
+---
+
+## How Agents Consume Normalized Data
+
+Agents are scripts that read normalized JSON, construct a prompt, call the Claude API, and write the output to a file for human review.
+
+```javascript
+// In scripts/run-client-risk-briefing.js
+import fs from 'fs';
+import Anthropic from '@anthropic-ai/sdk';
+
+const clients = JSON.parse(fs.readFileSync('./data/live/active-clients.normalized.json'));
+const prompt = buildRiskPrompt(clients);
+const response = await anthropic.messages.create({ ... });
+fs.writeFileSync('./data/live/client-risk-briefing.output.md', response.content[0].text);
+// Jesse reads the file. No automatic sending. No automatic updates.
+```
+
+All agent outputs are files. No agent takes action without a human reading the file first.
+
+---
+
+## How Future Integrations Fit
+
+| Integration | Phase | Data In | Normalized As | Agent Use |
+|---|---|---|---|---|
+| GHL contacts + pipeline | Phase 2 | `raw-ghl-pipeline.json` | `active-clients.normalized.json` | Client Risk, CEO Briefing |
+| GHL conversations | Phase 2 | `raw-ghl-conversations.json` | `conversations.normalized.json` | CS Reply Agent |
+| Meta campaigns | Phase 3 | `raw-meta-campaigns.json` | `campaigns.normalized.json` | Campaign Strategy Agent |
+| Google Sheets | Phase 2 | `raw-sheets-data.json` | Merged into client records | Any agent |
+| Stripe | Phase 4 | `raw-stripe-invoices.json` | `billing.normalized.json` | CEO Briefing |
+
+---
+
+## What Not to Automate Yet
+
+| Action | Why Not Yet |
+|---|---|
+| Sending client messages | Wrong tone could damage relationships — human review required |
+| Moving GHL pipeline stages | State changes in live system — must be a deliberate human decision |
+| Pausing Meta campaigns | Financial consequence — always human approved |
+| Creating GHL tasks | Risk of duplicates, confusion in client sub-accounts |
+| Posting to Slack automatically | Risk of noise — alerts should be deliberate |
+| Auto-booking appointments | Scheduling error with a client is a trust issue |
+
+None of these are permanently off the table. They become appropriate after:
+1. The read system has been running reliably for 30+ days
+2. The specific action has a clear, tested approval gate
+3. There is a clear rollback or notification mechanism
+
+---
+
+*See also: [Data Normalization Standard](data-normalization-standard.md) | [Agent Runtime Model](agent-runtime-model.md) | [GHL Readiness Checklist](ghl-readiness-checklist.md)*

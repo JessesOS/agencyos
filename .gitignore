@@ -1,0 +1,27 @@
+# Environment — never commit secrets
+.env
+.env.local
+.env.production
+
+# Google service account keys
+config/google-service-account.json
+config/*.key.json
+
+# Live data (may contain real client data)
+# Keep example files; ignore real synced files
+data/live/*.normalized.json
+data/live/*.live.json
+!data/live/*.example.json
+!data/live/*.example.md
+
+# Node
+node_modules/
+npm-debug.log*
+
+# macOS
+.DS_Store
+
+# Editor
+.vscode/settings.json
+.idea/
+*.swp

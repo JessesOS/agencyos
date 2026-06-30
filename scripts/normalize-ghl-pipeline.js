@@ -1,0 +1,452 @@
+/**
+ * normalize-ghl-pipeline.js
+ *
+ * Reads a raw GHL pipeline export (or API response) and normalizes it
+ * into the AgencyOS active client schema.
+ *
+ * Usage:
+ *   npm run normalize
+ *   node scripts/normalize-ghl-pipeline.js
+ *   node scripts/normalize-ghl-pipeline.js --input data/live/raw-ghl-pipeline.example.json
+ *
+ * Output:
+ *   data/live/active-clients.normalized.json
+ *
+ * Data mode:
+ *   Set DATA_MODE in .env to control which input is used:
+ *   - mock    → uses sample-data/clients.json (no transformation)
+ *   - manual  → reads --input file or data/live/raw-ghl-pipeline.json
+ *   - semi-live / live → same as manual (fetch step runs separately)
+ *
+ * READ-ONLY: This script never writes to GHL or any live system.
+ * It only reads an input file and writes a local output file.
+ */
+
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+
+// ── Config ────────────────────────────────────────────────────────────────────
+
+const DATA_MODE = process.env.DATA_MODE || 'mock';
+
+// Parse --input flag
+const inputFlagIndex = process.argv.indexOf('--input');
+const customInput = inputFlagIndex !== -1 ? process.argv[inputFlagIndex + 1] : null;
+
+const INPUT_PATHS = {
+  mock:      path.join(ROOT, 'sample-data', 'clients.json'),
+  manual:    customInput || path.join(ROOT, 'data', 'live', 'raw-ghl-pipeline.example.json'),
+  'semi-live': customInput || path.join(ROOT, 'data', 'live', 'raw-ghl-pipeline.json'),
+  live:      customInput || path.join(ROOT, 'data', 'live', 'raw-ghl-pipeline.json'),
+};
+
+const OUTPUT_PATH = path.join(ROOT, 'data', 'live', 'active-clients.normalized.json');
+
+// ── Stage Mapping ─────────────────────────────────────────────────────────────
+// Maps GHL pipeline stage names to AgencyOS lifecycle stages.
+// Update this map if your GHL stage names differ.
+
+const STAGE_MAP = {
+  'Lead Won':             'Lead Won',
+  'Onboarding':           'Onboarding',
+  'Assets Pending':       'Assets Pending',
+  'Build In Progress':    'Build In Progress',
+  'Internal QA':          'Internal QA',
+  'Client Review':        'Client Review',
+  'Live':                 'Live',
+  'Optimisation':         'Optimisation',
+  'Optimization':         'Optimisation',    // US spelling fallback
+  'At Risk':              'At Risk',
+  'Expansion Opportunity':'Expansion Opportunity',
+  'Churned':              'Churned',
+  // Add your GHL stage names here if they differ from above
+};
+
+// ── Health Score Calculator ───────────────────────────────────────────────────
+// Calculates a 0–100 health score from available signals.
+// Returns null if too many inputs are missing to calculate reliably.
+
+function calculateHealthScore(client, metaCampaign) {
+  const signals = [];
+  let deductions = 0;
+  let dataPoints = 0;
+
+  // Days since last contact
+  if (client.last_contact) {
+    const daysSince = daysSinceDate(client.last_contact);
+    dataPoints++;
+    if (daysSince > 14) { deductions += 20; signals.push(`no_contact_${daysSince}d`); }
+    else if (daysSince > 7) { deductions += 8; }
+  }
+
+  // Lead performance vs target
+  if (metaCampaign && metaCampaign.leads_mtd != null && metaCampaign.target_cpl != null) {
+    dataPoints++;
+    const cplRatio = metaCampaign.cpl / metaCampaign.target_cpl;
+    if (cplRatio > 2.0) { deductions += 25; signals.push('cpl_critical'); }
+    else if (cplRatio > 1.5) { deductions += 15; signals.push('cpl_elevated'); }
+    else if (cplRatio > 1.2) { deductions += 8; }
+  }
+
+  // Renewal risk
+  if (client.renewal_risk) {
+    dataPoints++;
+    if (client.renewal_risk === 'critical') { deductions += 20; signals.push('renewal_critical'); }
+    else if (client.renewal_risk === 'high') { deductions += 15; signals.push('renewal_high'); }
+    else if (client.renewal_risk === 'medium') { deductions += 8; }
+  }
+
+  // Has a blocker
+  if (client.main_blocker) {
+    dataPoints++;
+    deductions += 10;
+    signals.push('has_blocker');
+  }
+
+  // Ad frequency too high
+  if (metaCampaign && metaCampaign.frequency > 3.5) {
+    dataPoints++;
+    deductions += 12;
+    signals.push('high_ad_frequency');
+  }
+
+  // Require at least 2 data points to calculate
+  if (dataPoints < 2) return { score: null, basis: ['insufficient_data'] };
+
+  const score = Math.max(0, Math.min(100, 100 - deductions));
+  return { score, basis: signals.length > 0 ? signals : ['no_negative_signals'] };
+}
+
+// ── Sentiment Inference ───────────────────────────────────────────────────────
+// Infers sentiment from available signals. Returns 'unknown' when uncertain.
+// Never asserts positive sentiment without explicit signal.
+
+function inferSentiment(rawOpportunity) {
+  const notes = (rawOpportunity.notes || []).map(n => n.body.toLowerCase()).join(' ');
+  const tags = rawOpportunity.tags || [];
+  const stageName = rawOpportunity.stage_name || '';
+  const lastMeetingNotes = (rawOpportunity.custom_fields?.last_meeting_notes || '').toLowerCase();
+
+  const negativeSignals = ['frustrated', 'unhappy', 'complaint', 'cancel', 'disappointed',
+                           'not working', 'at-risk', 'urgent', 'not happy'];
+  const positiveSignals = ['happy', 'great', 'expansion', 'referred', 'strong performer',
+                            'upgrade', 'second location'];
+
+  const allText = notes + ' ' + lastMeetingNotes;
+
+  const hasNegative = negativeSignals.some(s => allText.includes(s) || tags.includes(s));
+  const hasPositive = positiveSignals.some(s => allText.includes(s) || tags.includes(s));
+
+  if (hasNegative) return { sentiment: 'negative', basis: 'note_or_tag_signal' };
+  if (hasPositive) return { sentiment: 'positive', basis: 'note_or_tag_signal' };
+  return { sentiment: 'unknown', basis: 'no_clear_signal' };
+}
+
+// ── Date Utilities ────────────────────────────────────────────────────────────
+
+function daysSinceDate(dateStr) {
+  if (!dateStr) return null;
+  const date = new Date(dateStr);
+  const now = new Date();
+  return Math.floor((now - date) / (1000 * 60 * 60 * 24));
+}
+
+function toISODate(dateStr) {
+  if (!dateStr) return null;
+  try {
+    return new Date(dateStr).toISOString().split('T')[0];
+  } catch {
+    return null;
+  }
+}
+
+// ── Normalization ─────────────────────────────────────────────────────────────
+
+function normalizeFromMockData(rawClients) {
+  // Mock mode: sample-data/clients.json is already close to normalized schema.
+  // Add _meta fields and return.
+  const clients = rawClients.clients || rawClients;
+  return clients.map(c => ({
+    _meta: {
+      schema_version: '1.0',
+      source: 'mock',
+      source_record_id: c.id,
+      normalized_at: new Date().toISOString(),
+      data_mode: 'mock',
+      confidence: 'medium',
+      missing_fields: [],
+      notes: 'Mock data — not from a live system',
+    },
+    ...c,
+    days_since_contact: c.last_contact ? daysSinceDate(c.last_contact) : null,
+  }));
+}
+
+function normalizeFromGHLExport(raw) {
+  const opportunities = raw.opportunities || [];
+  const metaCampaigns = raw.meta_campaign_data || [];
+  const exportedAt = raw._exported_at || new Date().toISOString();
+  const warnings = [];
+
+  const normalized = opportunities.map(opp => {
+    const cf = opp.custom_fields || {};
+    const lastActivityDate = toISODate(opp.last_activity_at);
+    const daysSince = daysSinceDate(lastActivityDate);
+    const metaCampaign = metaCampaigns.find(m => m.client_opp_id === opp.id) || null;
+
+    // Stage mapping — warn if we don't recognise the stage
+    const mappedStage = STAGE_MAP[opp.stage_name];
+    if (!mappedStage) {
+      warnings.push(`Unknown stage "${opp.stage_name}" for ${opp.name} — defaulting to "Unknown"`);
+    }
+
+    const { score: healthScore, basis: healthBasis } = calculateHealthScore(
+      {
+        last_contact: lastActivityDate,
+        renewal_risk: cf.renewal_risk || null,
+        main_blocker: cf.blocker || null,
+      },
+      metaCampaign
+    );
+
+    // Prefer explicit health_score from custom_fields if available and plausible
+    const explicitScore = cf.health_score ? parseInt(cf.health_score, 10) : null;
+    const finalScore = (explicitScore !== null && explicitScore >= 0 && explicitScore <= 100)
+      ? explicitScore
+      : healthScore;
+
+    const { sentiment, basis: sentimentBasis } = inferSentiment(opp);
+
+    const missingFields = [];
+    if (!cf.mrr) missingFields.push('mrr');
+    if (!cf.launch_date) missingFields.push('launch_date');
+    if (!metaCampaign) missingFields.push('meta_status (no campaign data)');
+
+    return {
+      _meta: {
+        schema_version: '1.0',
+        source: raw._example ? 'ghl_export_example' : 'ghl_export',
+        source_record_id: opp.id,
+        normalized_at: new Date().toISOString(),
+        data_mode: DATA_MODE,
+        confidence: missingFields.length > 2 ? 'low' : missingFields.length > 0 ? 'medium' : 'high',
+        missing_fields: missingFields,
+        notes: warnings.filter(w => w.includes(opp.name)).join('; ') || null,
+      },
+
+      id: `cli_ghl_${opp.id}`,
+      name: opp.name.replace(/ — .*$/, '').trim(),  // strip "— Package Name" suffix
+      industry: inferIndustry(opp.tags, opp.name),
+      location: inferLocation(opp.tags),
+      package: cf.package || null,
+      mrr: cf.mrr ? parseInt(cf.mrr, 10) : null,
+
+      stage: mappedStage || 'Unknown',
+      owner: opp.assigned_to || null,
+      launch_date: toISODate(cf.launch_date),
+      contract_end_date: toISODate(opp.close_date),
+
+      health_score: finalScore,
+      health_score_basis: healthBasis,
+
+      sentiment,
+      sentiment_basis: sentimentBasis,
+
+      main_blocker: cf.blocker || null,
+      next_action: null,  // Not in GHL export — must be added manually or inferred
+
+      last_contact: lastActivityDate,
+      days_since_contact: daysSince,
+      renewal_risk: cf.renewal_risk || null,
+
+      ghl_status: {
+        sub_account: cf.ghl_sub_account ? 'active' : 'unknown',
+        pipeline_configured: true,
+        automations_live: null,      // Not in export — requires GHL API call
+        ai_agent: null,              // Not in export — requires GHL API call
+        last_ghl_login_days_ago: null,  // Requires GHL API
+        open_conversations: null,       // Requires GHL Conversations API
+        booked_appointments_this_month: countUpcomingAppointments(opp.appointments),
+        _source: 'ghl_export',
+        _synced_at: exportedAt,
+      },
+
+      meta_status: metaCampaign ? {
+        campaign_active: true,
+        monthly_spend: metaCampaign.spend_mtd,
+        budget: metaCampaign.budget,
+        leads_mtd: metaCampaign.leads_mtd,
+        cpl: metaCampaign.cpl,
+        target_cpl: metaCampaign.target_cpl,
+        alert: metaCampaign.alert,
+        _source: 'ghl_export_meta_section',
+        _synced_at: exportedAt,
+      } : {
+        campaign_active: null,
+        monthly_spend: null,
+        budget: null,
+        leads_mtd: null,
+        cpl: null,
+        target_cpl: null,
+        alert: null,
+        _source: null,
+        _synced_at: null,
+      },
+
+      open_tasks: [],  // Loaded separately from sample-data/tasks.json if needed
+      notes: (opp.notes || []).map(n => n.body).join('\n\n') || null,
+      last_meeting_summary: cf.last_meeting_notes || null,
+      next_internal_owner_action: null,
+      next_client_action: null,
+    };
+  });
+
+  if (warnings.length > 0) {
+    console.warn('\n⚠️  Normalization warnings:');
+    warnings.forEach(w => console.warn(`   ${w}`));
+  }
+
+  return normalized;
+}
+
+// ── Helper: Infer industry from tags and name ─────────────────────────────────
+
+function inferIndustry(tags, name) {
+  const industryMap = {
+    electrical: 'Electrical',
+    plumbing: 'Plumbing',
+    roofing: 'Roofing',
+    cleaning: 'Cleaning',
+    landscaping: 'Landscaping',
+    hvac: 'HVAC',
+    fencing: 'Fencing',
+    tiling: 'Tiling',
+    concreting: 'Concreting',
+    'pest-control': 'Pest Control',
+  };
+
+  const combined = ([...tags, name.toLowerCase()]).join(' ');
+  for (const [key, value] of Object.entries(industryMap)) {
+    if (combined.includes(key)) return value;
+  }
+  return null;
+}
+
+// ── Helper: Infer location from tags ─────────────────────────────────────────
+
+function inferLocation(tags) {
+  const locationMap = {
+    brisbane: 'Brisbane, QLD',
+    sydney: 'Sydney, NSW',
+    melbourne: 'Melbourne, VIC',
+    perth: 'Perth, WA',
+    adelaide: 'Adelaide, SA',
+    'gold-coast': 'Gold Coast, QLD',
+  };
+
+  for (const [key, value] of Object.entries(locationMap)) {
+    if (tags.includes(key)) return value;
+  }
+  return null;
+}
+
+// ── Helper: Count upcoming appointments ──────────────────────────────────────
+
+function countUpcomingAppointments(appointments) {
+  if (!appointments || appointments.length === 0) return 0;
+  const now = new Date();
+  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  return appointments.filter(a => {
+    const d = new Date(a.start_time);
+    return d >= now && d <= monthEnd && a.status !== 'cancelled';
+  }).length;
+}
+
+// ── Main ──────────────────────────────────────────────────────────────────────
+
+function main() {
+  console.log(`\n🔄 AgencyOS — GHL Pipeline Normalizer`);
+  console.log(`   Data mode: ${DATA_MODE}`);
+
+  const inputPath = INPUT_PATHS[DATA_MODE] || INPUT_PATHS.manual;
+  console.log(`   Input:     ${path.relative(ROOT, inputPath)}`);
+  console.log(`   Output:    ${path.relative(ROOT, OUTPUT_PATH)}\n`);
+
+  // Read input
+  if (!fs.existsSync(inputPath)) {
+    console.error(`❌ Input file not found: ${inputPath}`);
+    console.error(`   For mock mode, run: npm run normalize`);
+    console.error(`   For manual mode, drop your export at: data/live/raw-ghl-pipeline.json`);
+    process.exit(1);
+  }
+
+  const raw = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
+  console.log(`✓  Read input file`);
+
+  // Normalize
+  let normalized;
+
+  if (DATA_MODE === 'mock') {
+    // Mock mode: sample-data/clients.json — already in AgencyOS format
+    normalized = normalizeFromMockData(raw);
+    console.log(`✓  Normalized ${normalized.length} records from mock data`);
+  } else {
+    // Manual / semi-live / live: GHL export format
+    // ─────────────────────────────────────────────────────────────────────────
+    // FUTURE GHL API INTEGRATION POINT:
+    // In Phase 2, replace the file read above with:
+    //
+    //   import { fetchGHLPipeline } from './fetch-ghl.js';
+    //   const raw = await fetchGHLPipeline({
+    //     apiKey: process.env.GHL_API_KEY,
+    //     locationId: process.env.GHL_AGENCY_ID,
+    //   });
+    //
+    // The raw object structure matches the example file format.
+    // Everything below this point remains the same.
+    // ─────────────────────────────────────────────────────────────────────────
+
+    normalized = normalizeFromGHLExport(raw);
+    console.log(`✓  Normalized ${normalized.length} records from GHL export`);
+  }
+
+  // Build output envelope
+  const output = {
+    _meta: {
+      schema_version: '1.0',
+      normalized_at: new Date().toISOString(),
+      data_mode: DATA_MODE,
+      record_count: normalized.length,
+      source_file: path.relative(ROOT, inputPath),
+      generated_by: 'scripts/normalize-ghl-pipeline.js',
+    },
+    clients: normalized,
+  };
+
+  // Write output
+  fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
+  fs.writeFileSync(OUTPUT_PATH, JSON.stringify(output, null, 2));
+
+  console.log(`✓  Written to ${path.relative(ROOT, OUTPUT_PATH)}`);
+  console.log(`\n   Records normalized: ${normalized.length}`);
+
+  const highConf = normalized.filter(c => c._meta.confidence === 'high').length;
+  const medConf  = normalized.filter(c => c._meta.confidence === 'medium').length;
+  const lowConf  = normalized.filter(c => c._meta.confidence === 'low').length;
+  console.log(`   Confidence:  high=${highConf}  medium=${medConf}  low=${lowConf}`);
+
+  const atRisk = normalized.filter(c =>
+    c.health_score !== null && c.health_score < 50
+  ).length;
+  if (atRisk > 0) {
+    console.log(`\n⚠️  At-risk clients detected: ${atRisk} — run 'npm run risk-briefing' to generate a briefing`);
+  }
+
+  console.log(`\n✅ Normalization complete.\n`);
+}
+
+main();
