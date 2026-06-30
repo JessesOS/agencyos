@@ -482,6 +482,58 @@ npm run daily            # GHL: live, Meta normalizer not yet in daily loop
 
 ---
 
+### Sprint 12 — Meta Live Fetch Readiness (Completed)
+
+**Theme:** Build the live Meta Ads fetch layer — read-only only, no write actions.
+
+**What was built:**
+
+- `docs/meta-live-fetch-readiness.md` — full guide: how live data enters AgencyOS, required permissions, token setup path, expected raw output schema, safety model, current limitations, what is intentionally not implemented, and how to activate once the token is available
+- `scripts/test-meta-connection.js` — read-only connection test that validates the access token, calls `GET /me/adaccounts`, tests access to any named accounts in `META_AD_ACCOUNT_IDS`, and prints results without printing secrets
+- `scripts/fetch-meta-ads.js` — live fetch script: requires `META_DATA_MODE=live`, validates token and account IDs, loops through each account fetching campaigns, insights (MTD), and ad set statuses via HTTP GET only. Writes `data/live/meta-ads.raw.live.json`
+- `scripts/normalize-meta-ads.js` — updated loud fail: if `META_DATA_MODE=live` and raw file is missing, prints step-by-step fix instructions
+- `docs/meta-ads-risk-signals.md` — new section: how live data affects each signal, which signals are only meaningful with live data (rising CPL, real frequency, spend vs zero leads), and the cross-system `NO_ACTIVE_META_CAMPAIGN` signal that requires both GHL and Meta to be live
+- `.env.example` — added `META_AD_ACCOUNT_IDS` placeholder with setup comment
+- `package.json` — `meta:test` and `meta:fetch` commands added
+
+**Key safety constraints:**
+- HTTP GET only — no write endpoint is called anywhere in fetch or test scripts
+- `META_DATA_MODE=live` required before any API call — fails loudly otherwise
+- Token checked for presence only — never printed or logged
+- No campaign creation, editing, pausing, or budget changes
+- Live output gitignored — never committed
+
+**How to use once the Meta token is ready:**
+
+```bash
+# 1. Add to .env:
+#    META_ACCESS_TOKEN=your_system_user_token
+#    META_BUSINESS_ID=your_business_id
+#    META_AD_ACCOUNT_IDS=act_123456789,act_987654321
+#    META_DATA_MODE=example  ← keep example until test passes
+
+# 2. Verify connection (META_DATA_MODE=example is fine for this step):
+npm run meta:test
+
+# 3. Switch to live and fetch:
+#    META_DATA_MODE=live
+npm run meta:fetch
+
+# 4. Normalize:
+npm run meta:normalize
+
+# 5. Check output:
+cat data/live/meta-ads.normalized.json | head -60
+```
+
+**What still needs to be done for full live Meta intelligence:**
+- Add `META_ACCESS_TOKEN` and `META_AD_ACCOUNT_IDS` to `.env` with real values
+- Update `data/meta-client-map.json` with real `meta_ad_account_id` values per client
+- Update `scripts/run-client-risk-briefing.js` to read `meta-ads.normalized.json` alongside GHL data
+- Add `npm run meta:fetch` to the daily run sequence in `scripts/run-daily-agencyos.js`
+
+---
+
 ## Folder Structure
 
 ```

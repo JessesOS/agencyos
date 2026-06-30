@@ -259,3 +259,48 @@ The overall `performance_status` of a campaign is derived from its highest-sever
 | `high` | `at_risk` |
 | `medium` or `low` only | `watch` |
 | No flags | `healthy` |
+
+---
+
+## How Live Data Affects Signal Detection
+
+With `META_DATA_MODE=example`, all signals are evaluated against static example data. When `META_DATA_MODE=live` is activated and `npm run meta:fetch` runs, the following signals become real-time:
+
+### Signals That Require Live Data to Be Meaningful
+
+**No Recent Spend**  
+With live data, AgencyOS can detect campaigns that have spent nothing in the past 7 days despite being marked `ACTIVE`. In example mode this is static; in live mode it is calculated from the actual MTD spend relative to the campaign's last activity date. A campaign with `$0` spend and `ACTIVE` status indicates a billing or configuration issue.
+
+**Rising CPL**  
+Example mode shows a point-in-time CPL. Live mode shows the actual current-month CPL derived from real spend ÷ real leads. If the live CPL is above target, `CPL_ABOVE_TARGET` or higher flags fire with real figures, not illustrative ones.
+
+**High Frequency**  
+Frequency is meaningless in static data — it's always whatever was set in the example file. In live mode, frequency reflects the actual number of times each person in the audience has seen the ads in the current month. Above 3.0 in live data is a real audience saturation signal.
+
+**Low CTR**  
+Same as frequency — live CTR is derived from actual impressions vs actual clicks. A sub-1.5% CTR in live data is a real creative performance signal.
+
+**Campaign Paused Without Explanation**  
+In live mode, `CAMPAIGN_PAUSED` fires for a campaign that should be running based on the client's service package (from GHL), but where the Meta API is returning `effective_status = PAUSED`. This is a gap that only appears in live data — in example mode the statuses are pre-configured.
+
+**Spend vs Budget Tracking**  
+`SPEND_OVER_BUDGET` becomes meaningful only with live spend data compared against the `monthly_budget` value in `data/meta-client-map.json`. In example mode the budget comparison is illustrative.
+
+**Missing Conversion Tracking**  
+When live data shows spend and clicks but zero leads (`actions` array has no `lead` entry), this surfaces as `HIGH_SPEND_LOW_LEADS`. In real campaigns, this often indicates that the Meta pixel is not firing correctly on the lead confirmation page.
+
+### Signals That Work in Both Modes
+
+`CAMPAIGN_PAUSED`, `CAMPAIGN_INACTIVE`, `LEARNING_LIMITED_ADSET`, and `ADSET_IN_LEARNING` all fire correctly in both example and live modes because they rely on status fields, not metric ranges.
+
+### Active Client With No Active Campaign (Cross-System Signal)
+
+This signal requires both GHL data and Meta data to be live:
+
+**Trigger:** Client appears in `active-clients.normalized.json` with `stage != cancelled` and `stage != exiting`, but has no matching record in `meta-ads.normalized.json`, or all matched campaigns have `performance_status = critical` and `campaign_status = PAUSED`.
+
+**What it means:** A client is paying for Meta Ads management but has no active campaign. This is either intentional (restructure, client-requested pause) or an operational gap. Either way, the briefing should surface it for Jesse to review.
+
+**How to detect it:** After both normalizers run, `run-client-risk-briefing.js` will join the two datasets on `ghl_client_id`. Clients present in GHL but absent in Meta, or present in Meta with all campaigns paused/inactive, will be flagged as `NO_ACTIVE_META_CAMPAIGN`.
+
+This cross-system signal is only possible once both `GHL_DATA_MODE=live` and `META_DATA_MODE=live` are running. Until then, it cannot fire reliably.

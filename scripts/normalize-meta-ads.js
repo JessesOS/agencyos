@@ -348,15 +348,17 @@ function main() {
   console.log(`\n📊 AgencyOS — Meta Ads Normalizer`);
   console.log(`   Data mode: ${DATA_MODE}`);
 
-  // Live mode: fail loudly until fetch script is built
+  // Live mode: fail loudly if raw file hasn't been fetched yet
   if (DATA_MODE === 'live') {
     const liveRawPath = INPUT_PATHS.live;
     if (!fs.existsSync(liveRawPath)) {
-      console.error(`\n❌ DATA_MODE=live but live Meta raw file is missing.`);
+      console.error(`\n❌ META_DATA_MODE=live but live Meta raw file is missing.`);
       console.error(`   Expected: ${path.relative(ROOT, liveRawPath)}`);
-      console.error(`   Live Meta fetch (scripts/fetch-meta-ads.js) is not yet implemented.`);
-      console.error(`   This is planned for Phase 3.`);
-      console.error(`   To use example data, set DATA_MODE=example in .env.\n`);
+      console.error('\n   To fetch live data:');
+      console.error('   1. Ensure META_ACCESS_TOKEN and META_AD_ACCOUNT_IDS are set in .env');
+      console.error('   2. Run: npm run meta:test  (verify connection first)');
+      console.error('   3. Run: npm run meta:fetch');
+      console.error('\n   To use example data instead, set META_DATA_MODE=example in .env.\n');
       process.exit(1);
     }
   }
