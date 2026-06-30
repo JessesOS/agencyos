@@ -12,7 +12,8 @@
  *   3. Normalize data into AgencyOS schema
  *   4. Generate Client Risk Briefing (Claude API)
  *   5. Build live local HTML preview pages
- *   6. Open generated pages in browser (macOS)
+ *   6. Build executive summary
+ *   7. Open generated pages in browser (macOS)
  *
  * READ-ONLY GUARANTEE:
  *   This script and all child scripts use HTTP GET only.
@@ -44,6 +45,7 @@ const NORMALIZED_PATH = path.join(ROOT, 'data', 'live', 'active-clients.normaliz
 const BRIEFING_PATH   = path.join(ROOT, 'data', 'live', 'client-risk-briefing.output.md');
 const BRIEFING_PAGE   = path.join(ROOT, 'app', 'generated', 'live-briefing.html');
 const DASHBOARD_PAGE  = path.join(ROOT, 'app', 'generated', 'live-client-command-center.html');
+const EXEC_PAGE       = path.join(ROOT, 'app', 'generated', 'executive-summary.html');
 
 // ── Display helpers ───────────────────────────────────────────────────────────
 
@@ -152,7 +154,7 @@ function checkConfig() {
 function openPages() {
   if (os.platform() !== 'darwin') return;  // `open` is macOS-only
 
-  const pages = [BRIEFING_PAGE, DASHBOARD_PAGE];
+  const pages = [EXEC_PAGE, BRIEFING_PAGE, DASHBOARD_PAGE];
   for (const p of pages) {
     if (fs.existsSync(p)) {
       spawnSync('open', [p], { stdio: 'ignore' });
@@ -275,7 +277,7 @@ async function main() {
 
   // ── Step 5: Build live UI ─────────────────────────────────────────────────
 
-  step(5, 5, 'Build Live Preview Pages');
+  step(5, 6, 'Build Live Preview Pages');
   const uiResult = runScript('build-live-dashboard.js');
   results.ui = uiResult.ok;
 
@@ -289,6 +291,20 @@ async function main() {
     info(`Client dashboard:  ${path.relative(ROOT, DASHBOARD_PAGE)}`);
   }
 
+  // ── Step 6: Build executive summary ──────────────────────────────────────
+
+  step(6, 6, 'Build Executive Summary');
+  const execResult = runScript('build-executive-summary.js');
+  results.execSummary = execResult.ok;
+
+  if (!execResult.ok) {
+    fail('Executive summary build failed.');
+    info('Run npm run build:exec-summary for full diagnostics.');
+  } else {
+    ok('Executive summary generated');
+    info(`Executive summary: ${path.relative(ROOT, EXEC_PAGE)}`);
+  }
+
   // ── Summary ───────────────────────────────────────────────────────────────
 
   const totalSec = ((Date.now() - runStart) / 1000).toFixed(0);
@@ -300,17 +316,19 @@ async function main() {
 
   console.log();
   console.log('  Results:');
-  console.log(`  ${results.connection ? '✓' : '✗'}  GHL connection`);
-  console.log(`  ${results.fetch      ? '✓' : '✗'}  Live data fetched`);
-  console.log(`  ${results.normalize  ? '✓' : '✗'}  Active clients normalized`);
-  console.log(`  ${results.briefing   ? '✓' : '✗'}  Briefing generated`);
-  console.log(`  ${results.ui         ? '✓' : '✗'}  Live preview pages built`);
+  console.log(`  ${results.connection  ? '✓' : '✗'}  GHL connection`);
+  console.log(`  ${results.fetch       ? '✓' : '✗'}  Live data fetched`);
+  console.log(`  ${results.normalize   ? '✓' : '✗'}  Active clients normalized`);
+  console.log(`  ${results.briefing    ? '✓' : '✗'}  Briefing generated`);
+  console.log(`  ${results.ui          ? '✓' : '✗'}  Live preview pages built`);
+  console.log(`  ${results.execSummary ? '✓' : '✗'}  Executive summary built`);
 
-  if (results.ui) {
+  if (results.ui || results.execSummary) {
     console.log();
     console.log('  Review:');
-    console.log(`  →  ${path.relative(ROOT, BRIEFING_PAGE)}`);
-    console.log(`  →  ${path.relative(ROOT, DASHBOARD_PAGE)}`);
+    if (results.execSummary) console.log(`  →  ${path.relative(ROOT, EXEC_PAGE)}`);
+    if (results.ui)          console.log(`  →  ${path.relative(ROOT, BRIEFING_PAGE)}`);
+    if (results.ui)          console.log(`  →  ${path.relative(ROOT, DASHBOARD_PAGE)}`);
   }
 
   console.log();
@@ -321,15 +339,15 @@ async function main() {
   console.log('  All data is read-only. All generated files are local and gitignored.');
   console.log();
   console.log('  Next steps:');
-  console.log('  1. Open the live briefing and identify critical/watchlist clients');
-  console.log('  2. Open the live client dashboard for detail on each record');
-  console.log('  3. Review recommended actions and assign owners');
-  console.log('  4. Edit and approve any draft messages before sending manually');
-  console.log('  5. Act in GHL, not in AgencyOS — AgencyOS is read-only');
+  console.log('  1. Open the executive summary for a clean portfolio view');
+  console.log('  2. Open the live briefing for AI-drafted risk analysis');
+  console.log('  3. Open the client dashboard for per-client detail');
+  console.log('  4. Review and approve all draft actions before acting in GHL');
+  console.log('  5. AgencyOS is read-only — act in GHL, not in AgencyOS');
   console.log(`\n${DLINE}\n`);
 
   // Open pages in browser (macOS only)
-  if (results.ui) {
+  if (results.ui || results.execSummary) {
     openPages();
   }
 
