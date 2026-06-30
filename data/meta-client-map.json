@@ -1,0 +1,11 @@
+[
+  {
+    "_note": "Replace act_XXXXXXXXXX values with real Meta ad account IDs. These IDs are not secrets — they are account identifiers only. Do not store access tokens here.",
+    "meta_ad_account_id": "act_XXXXXXXXXX",
+    "ghl_client_id": "cli_ghl_XXXXXXXXXX",
+    "client_name": "Your Client Name Here",
+    "target_cpl": 50,
+    "monthly_budget": 1500,
+    "notes": "Update with real values for each active client"
+  }
+]

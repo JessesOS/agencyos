@@ -1,0 +1,284 @@
+{
+  "_meta": {
+    "schema_version": "1.0",
+    "normalized_at": "2026-06-30T08:05:00.000Z",
+    "data_mode": "example",
+    "source_file": "data/live/meta-ads.raw.example.json",
+    "generated_by": "scripts/normalize-meta-ads.js",
+    "date_range": { "start": "2026-06-01", "end": "2026-06-30" },
+    "record_count": 5,
+    "note": "EXAMPLE DATA ONLY — no real client data, no real account IDs"
+  },
+  "campaigns": [
+    {
+      "_meta": {
+        "schema_version": "1.0",
+        "source": "meta_marketing_api_example",
+        "source_record_id": "camp_001",
+        "normalized_at": "2026-06-30T08:05:00.000Z",
+        "data_confidence": "high",
+        "confidence_notes": "Lead tracking active, stable delivery, full month of data"
+      },
+      "client_id": "cli_example_001",
+      "client_name": "Sharp Edge Electrical",
+      "meta_ad_account_id": "act_000000001",
+      "campaign_id": "camp_001",
+      "campaign_name": "SEE – Lead Gen – Electrician – June 2026",
+      "campaign_status": "ACTIVE",
+      "objective": "LEAD_GENERATION",
+      "date_range": { "start": "2026-06-01", "end": "2026-06-30" },
+      "spend": 1842.50,
+      "monthly_budget": 2000.00,
+      "budget_utilisation_pct": 92.1,
+      "impressions": 68200,
+      "reach": 41300,
+      "clicks": 1240,
+      "link_clicks": 980,
+      "leads": 38,
+      "purchases": 0,
+      "cpl": 48.49,
+      "cpa": 48.49,
+      "ctr": 1.82,
+      "cpm": 27.02,
+      "cpc": 1.49,
+      "frequency": 1.65,
+      "roas": null,
+      "target_cpl": 45.00,
+      "cpl_vs_target_pct": 7.8,
+      "performance_status": "watch",
+      "adset_statuses": ["ACTIVE", "LEARNING_LIMITED"],
+      "learning_limited": true,
+      "risk_flags": [
+        {
+          "code": "CPL_ABOVE_TARGET",
+          "severity": "medium",
+          "detail": "CPL $48.49 is 7.8% above target of $45.00",
+          "recommended_action": "Review creative performance; test new hooks or landing page"
+        },
+        {
+          "code": "LEARNING_LIMITED_ADSET",
+          "severity": "medium",
+          "detail": "Retargeting ad set is learning_limited — not enough conversions to exit learning phase",
+          "recommended_action": "Consider broadening retargeting audience or consolidating ad sets"
+        }
+      ]
+    },
+    {
+      "_meta": {
+        "schema_version": "1.0",
+        "source": "meta_marketing_api_example",
+        "source_record_id": "camp_002",
+        "normalized_at": "2026-06-30T08:05:00.000Z",
+        "data_confidence": "high",
+        "confidence_notes": "Lead tracking active, stable delivery, full month of data"
+      },
+      "client_id": "cli_example_002",
+      "client_name": "Ace Plumbing & Gas",
+      "meta_ad_account_id": "act_000000002",
+      "campaign_id": "camp_002",
+      "campaign_name": "APG – Lead Gen – Plumber – June 2026",
+      "campaign_status": "ACTIVE",
+      "objective": "LEAD_GENERATION",
+      "date_range": { "start": "2026-06-01", "end": "2026-06-30" },
+      "spend": 2156.80,
+      "monthly_budget": 1500.00,
+      "budget_utilisation_pct": 143.8,
+      "impressions": 91400,
+      "reach": 62100,
+      "clicks": 1580,
+      "link_clicks": 1210,
+      "leads": 29,
+      "purchases": 0,
+      "cpl": 74.37,
+      "cpa": 74.37,
+      "ctr": 1.73,
+      "cpm": 23.60,
+      "cpc": 1.37,
+      "frequency": 1.47,
+      "roas": null,
+      "target_cpl": 50.00,
+      "cpl_vs_target_pct": 48.7,
+      "performance_status": "at_risk",
+      "adset_statuses": ["ACTIVE"],
+      "learning_limited": false,
+      "risk_flags": [
+        {
+          "code": "CPL_SIGNIFICANTLY_ABOVE_TARGET",
+          "severity": "high",
+          "detail": "CPL $74.37 is 48.7% above target of $50.00 — client is paying significantly more per lead than agreed",
+          "recommended_action": "Urgent campaign review — new creative brief and audience test required"
+        },
+        {
+          "code": "SPEND_OVER_BUDGET",
+          "severity": "high",
+          "detail": "Spend $2,156.80 is 43.8% over monthly budget of $1,500.00",
+          "recommended_action": "Review daily budget settings immediately; discuss with client before next billing cycle"
+        },
+        {
+          "code": "HIGH_SPEND_LOW_LEADS",
+          "severity": "high",
+          "detail": "29 leads from $2,156.80 spend — volume is low relative to spend",
+          "recommended_action": "Audit audience size and creative relevance score; test lead form optimisation"
+        }
+      ]
+    },
+    {
+      "_meta": {
+        "schema_version": "1.0",
+        "source": "meta_marketing_api_example",
+        "source_record_id": "camp_003",
+        "normalized_at": "2026-06-30T08:05:00.000Z",
+        "data_confidence": "medium",
+        "confidence_notes": "Campaign paused mid-month — partial data only"
+      },
+      "client_id": "cli_example_003",
+      "client_name": "Pristine Property Services",
+      "meta_ad_account_id": "act_000000003",
+      "campaign_id": "camp_003",
+      "campaign_name": "PPS – Lead Gen – Cleaning – June 2026",
+      "campaign_status": "PAUSED",
+      "objective": "LEAD_GENERATION",
+      "date_range": { "start": "2026-06-01", "end": "2026-06-30" },
+      "spend": 1420.00,
+      "monthly_budget": 1000.00,
+      "budget_utilisation_pct": 142.0,
+      "impressions": 54800,
+      "reach": 38200,
+      "clicks": 710,
+      "link_clicks": 540,
+      "leads": 14,
+      "purchases": 0,
+      "cpl": 101.43,
+      "cpa": 101.43,
+      "ctr": 1.30,
+      "cpm": 25.91,
+      "cpc": 2.00,
+      "frequency": 1.43,
+      "roas": null,
+      "target_cpl": 55.00,
+      "cpl_vs_target_pct": 84.4,
+      "performance_status": "critical",
+      "adset_statuses": ["PAUSED"],
+      "learning_limited": false,
+      "risk_flags": [
+        {
+          "code": "CAMPAIGN_PAUSED",
+          "severity": "high",
+          "detail": "Campaign is currently paused — no ads running for this client",
+          "recommended_action": "Confirm with client whether pause was intentional; check for billing issues"
+        },
+        {
+          "code": "CPL_CRITICALLY_ABOVE_TARGET",
+          "severity": "critical",
+          "detail": "CPL $101.43 is 84.4% above target of $55.00 — campaign was not performing before pause",
+          "recommended_action": "Full campaign restructure required before re-enabling"
+        },
+        {
+          "code": "LOW_CTR",
+          "severity": "medium",
+          "detail": "CTR 1.30% — below typical 1.5% threshold for lead gen in this vertical",
+          "recommended_action": "Creative refresh — new hook, new image or video concept"
+        },
+        {
+          "code": "SPEND_OVER_BUDGET",
+          "severity": "medium",
+          "detail": "Spend $1,420.00 is 42% over monthly budget of $1,000.00",
+          "recommended_action": "Audit budget settings and discuss with client"
+        }
+      ]
+    },
+    {
+      "_meta": {
+        "schema_version": "1.0",
+        "source": "meta_marketing_api_example",
+        "source_record_id": "camp_004",
+        "normalized_at": "2026-06-30T08:05:00.000Z",
+        "data_confidence": "medium",
+        "confidence_notes": "Campaign launched 2026-06-01 — ad sets still in learning phase, data volume growing"
+      },
+      "client_id": "cli_example_004",
+      "client_name": "Total Roof Solutions",
+      "meta_ad_account_id": "act_000000004",
+      "campaign_id": "camp_004",
+      "campaign_name": "TRS – Lead Gen – Roofing – June 2026",
+      "campaign_status": "ACTIVE",
+      "objective": "LEAD_GENERATION",
+      "date_range": { "start": "2026-06-01", "end": "2026-06-30" },
+      "spend": 3280.00,
+      "monthly_budget": 2400.00,
+      "budget_utilisation_pct": 136.7,
+      "impressions": 112000,
+      "reach": 78400,
+      "clicks": 2240,
+      "link_clicks": 1860,
+      "leads": 52,
+      "purchases": 0,
+      "cpl": 63.08,
+      "cpa": 63.08,
+      "ctr": 2.00,
+      "cpm": 29.29,
+      "cpc": 1.46,
+      "frequency": 1.43,
+      "roas": null,
+      "target_cpl": 60.00,
+      "cpl_vs_target_pct": 5.1,
+      "performance_status": "watch",
+      "adset_statuses": ["LEARNING"],
+      "learning_limited": false,
+      "risk_flags": [
+        {
+          "code": "ADSET_IN_LEARNING",
+          "severity": "low",
+          "detail": "Ad set is in learning phase — performance data may be volatile until stable",
+          "recommended_action": "Monitor for 7 days; avoid editing the ad set while in learning"
+        },
+        {
+          "code": "SPEND_OVER_BUDGET",
+          "severity": "medium",
+          "detail": "Spend $3,280.00 is 36.7% over monthly budget of $2,400.00",
+          "recommended_action": "Review daily budget cap; confirm client is aware of current spend pace"
+        }
+      ]
+    },
+    {
+      "_meta": {
+        "schema_version": "1.0",
+        "source": "meta_marketing_api_example",
+        "source_record_id": "camp_005",
+        "normalized_at": "2026-06-30T08:05:00.000Z",
+        "data_confidence": "high",
+        "confidence_notes": "Lead tracking active, stable delivery, no risk flags"
+      },
+      "client_id": "cli_example_005",
+      "client_name": "Breezy Air Conditioning",
+      "meta_ad_account_id": "act_000000005",
+      "campaign_id": "camp_005",
+      "campaign_name": "BAC – Lead Gen – AC Install – June 2026",
+      "campaign_status": "ACTIVE",
+      "objective": "LEAD_GENERATION",
+      "date_range": { "start": "2026-06-01", "end": "2026-06-30" },
+      "spend": 2640.00,
+      "monthly_budget": 3000.00,
+      "budget_utilisation_pct": 88.0,
+      "impressions": 88000,
+      "reach": 59200,
+      "clicks": 1760,
+      "link_clicks": 1420,
+      "leads": 61,
+      "purchases": 0,
+      "cpl": 43.28,
+      "cpa": 43.28,
+      "ctr": 2.00,
+      "cpm": 30.00,
+      "cpc": 1.50,
+      "frequency": 1.49,
+      "roas": null,
+      "target_cpl": 50.00,
+      "cpl_vs_target_pct": -13.4,
+      "performance_status": "healthy",
+      "adset_statuses": ["ACTIVE"],
+      "learning_limited": false,
+      "risk_flags": []
+    }
+  ]
+}

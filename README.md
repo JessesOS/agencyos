@@ -410,14 +410,42 @@ npm run daily   # full daily operating loop
 
 ---
 
-## Next Recommended Sprint (Sprint 8)
+### Sprint 10 — Meta Ads Read-Only Intelligence Layer (Completed)
 
-**Theme: SOPs + Daily Review Interface**
+**Theme:** Architecture and normalisation for Meta Ads campaign performance data.
 
-1. **Client onboarding SOP** — day-by-day checklist from contract signed to campaign live, runnable by any team member without Jesse
-2. **Monthly reporting SOP** — step-by-step report generation, CS-ready
-3. **`app/daily-review.html`** — interactive daily checklist with priority capture, EOD log, and decision tracker
-4. **Database reactivation playbook** — end-to-end process doc for this high-value one-time offer
+No live Meta API connection yet — this sprint establishes the full data model, normaliser, agent spec, and risk signal library so Phase 3 (live fetch) can be wired in cleanly.
+
+**What was built:**
+
+- `docs/meta-readonly-architecture.md` — full architecture: why Meta is next, required scopes, API endpoints, field reference, client mapping strategy, what outputs should look like, and what must never happen without approval
+- `data/live/meta-ads.raw.example.json` — realistic example raw Meta API payload (5 example clients, multiple campaigns, ad set statuses, insights data)
+- `data/live/meta-ads.normalized.example.json` — example normalised schema: CPL, CTR, frequency, risk flags, performance status, data confidence per campaign
+- `scripts/normalize-meta-ads.js` — normaliser: reads raw example or live file, maps client accounts via `data/meta-client-map.json`, detects 15 risk signals, scores confidence, writes `meta-ads.normalized.json`
+- `data/meta-client-map.json` — committed config file mapping Meta ad account IDs to GHL client IDs and agreed CPL targets (no secrets)
+- `agents/campaign-performance-agent.md` — full agent spec: role, data access, 7-section output format, guardrails, approval rules. Explicitly no campaign edits, no budget changes, no client messages
+- `docs/meta-ads-risk-signals.md` — 15 risk signal definitions with severity levels, what each means, what it doesn't mean, and recommended internal actions
+- `package.json` — `meta:normalize` command added
+
+**Key safety constraints:**
+- No live Meta API call implemented
+- No campaign creation, editing, or pausing
+- No budget changes
+- No client messaging
+- `DATA_MODE=live` fails loudly with clear instructions until `scripts/fetch-meta-ads.js` is built in Phase 3
+- Example files committed; live normalised output is gitignored
+
+**To run the example normalisation:**
+```bash
+# In .env: set DATA_MODE=example (or DATA_MODE=mock)
+npm run meta:normalize
+```
+
+**Phase 3 (next) — live Meta fetch:**
+1. Create `scripts/fetch-meta-ads.js` using the Meta Marketing API (`/me/adaccounts`, `/{campaign-id}/insights`)
+2. Add `META_ACCESS_TOKEN` and `META_BUSINESS_ID` to `.env`
+3. Set `DATA_MODE=live` — the normaliser will pick up the live raw file automatically
+4. Integrate `meta-ads.normalized.json` into the client risk briefing prompt
 
 ---
 

@@ -1,0 +1,299 @@
+{
+  "_source": "meta_marketing_api",
+  "_fetched_at": "2026-06-30T08:00:00.000Z",
+  "_date_range": { "start": "2026-06-01", "end": "2026-06-30" },
+  "_note": "EXAMPLE DATA ONLY — no real client data, no real account IDs. Used for normalizer development and demo purposes.",
+  "_api_version": "v19.0",
+  "ad_accounts": [
+    {
+      "id": "act_000000001",
+      "name": "Sharp Edge Electrical – Ads",
+      "currency": "AUD",
+      "account_status": 1,
+      "timezone_name": "Australia/Sydney",
+      "campaigns": [
+        {
+          "id": "camp_001",
+          "name": "SEE – Lead Gen – Electrician – June 2026",
+          "status": "ACTIVE",
+          "effective_status": "ACTIVE",
+          "objective": "LEAD_GENERATION",
+          "daily_budget": "6667",
+          "lifetime_budget": null,
+          "budget_remaining": null,
+          "created_time": "2026-05-28T10:00:00+1000",
+          "updated_time": "2026-06-24T09:15:00+1000",
+          "adsets": [
+            {
+              "id": "adset_001a",
+              "name": "SEE – Broad – 25-55 – Sydney Metro",
+              "status": "ACTIVE",
+              "effective_status": "ACTIVE",
+              "daily_budget": "4000",
+              "optimization_goal": "LEAD_GENERATION",
+              "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
+              "learning_stage_info": { "status": "STABLE" }
+            },
+            {
+              "id": "adset_001b",
+              "name": "SEE – Retargeting – Website Visitors",
+              "status": "ACTIVE",
+              "effective_status": "LEARNING_LIMITED",
+              "daily_budget": "2667",
+              "optimization_goal": "LEAD_GENERATION",
+              "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
+              "learning_stage_info": {
+                "status": "LEARNING_LIMITED",
+                "attribution_windows": ["7d_click"],
+                "reasons": ["NOT_ENOUGH_CONVERSIONS"]
+              }
+            }
+          ],
+          "insights": {
+            "spend": "1842.50",
+            "impressions": "68200",
+            "reach": "41300",
+            "clicks": "1240",
+            "inline_link_clicks": "980",
+            "ctr": "1.82",
+            "cpm": "27.02",
+            "cpc": "1.49",
+            "frequency": "1.65",
+            "actions": [
+              { "action_type": "lead", "value": "38" },
+              { "action_type": "link_click", "value": "980" },
+              { "action_type": "page_engagement", "value": "1560" }
+            ],
+            "cost_per_action_type": [
+              { "action_type": "lead", "value": "48.49" },
+              { "action_type": "link_click", "value": "1.88" }
+            ],
+            "date_start": "2026-06-01",
+            "date_stop": "2026-06-30"
+          }
+        }
+      ]
+    },
+    {
+      "id": "act_000000002",
+      "name": "Ace Plumbing & Gas – Ads",
+      "currency": "AUD",
+      "account_status": 1,
+      "timezone_name": "Australia/Brisbane",
+      "campaigns": [
+        {
+          "id": "camp_002",
+          "name": "APG – Lead Gen – Plumber – June 2026",
+          "status": "ACTIVE",
+          "effective_status": "ACTIVE",
+          "objective": "LEAD_GENERATION",
+          "daily_budget": "5000",
+          "lifetime_budget": null,
+          "budget_remaining": null,
+          "created_time": "2026-05-15T08:30:00+1000",
+          "updated_time": "2026-06-28T14:22:00+1000",
+          "adsets": [
+            {
+              "id": "adset_002a",
+              "name": "APG – Broad – Homeowners – Brisbane Metro",
+              "status": "ACTIVE",
+              "effective_status": "ACTIVE",
+              "daily_budget": "5000",
+              "optimization_goal": "LEAD_GENERATION",
+              "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
+              "learning_stage_info": { "status": "STABLE" }
+            }
+          ],
+          "insights": {
+            "spend": "2156.80",
+            "impressions": "91400",
+            "reach": "62100",
+            "clicks": "1580",
+            "inline_link_clicks": "1210",
+            "ctr": "1.73",
+            "cpm": "23.60",
+            "cpc": "1.37",
+            "frequency": "1.47",
+            "actions": [
+              { "action_type": "lead", "value": "29" },
+              { "action_type": "link_click", "value": "1210" },
+              { "action_type": "page_engagement", "value": "2100" }
+            ],
+            "cost_per_action_type": [
+              { "action_type": "lead", "value": "74.37" },
+              { "action_type": "link_click", "value": "1.78" }
+            ],
+            "date_start": "2026-06-01",
+            "date_stop": "2026-06-30"
+          }
+        }
+      ]
+    },
+    {
+      "id": "act_000000003",
+      "name": "Pristine Property Services – Ads",
+      "currency": "AUD",
+      "account_status": 1,
+      "timezone_name": "Australia/Melbourne",
+      "campaigns": [
+        {
+          "id": "camp_003",
+          "name": "PPS – Lead Gen – Cleaning – June 2026",
+          "status": "PAUSED",
+          "effective_status": "PAUSED",
+          "objective": "LEAD_GENERATION",
+          "daily_budget": "3333",
+          "lifetime_budget": null,
+          "budget_remaining": null,
+          "created_time": "2026-04-01T10:00:00+1100",
+          "updated_time": "2026-06-15T11:00:00+1000",
+          "adsets": [
+            {
+              "id": "adset_003a",
+              "name": "PPS – Broad – Homeowners – Melbourne Metro",
+              "status": "PAUSED",
+              "effective_status": "PAUSED",
+              "daily_budget": "3333",
+              "optimization_goal": "LEAD_GENERATION",
+              "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
+              "learning_stage_info": null
+            }
+          ],
+          "insights": {
+            "spend": "1420.00",
+            "impressions": "54800",
+            "reach": "38200",
+            "clicks": "710",
+            "inline_link_clicks": "540",
+            "ctr": "1.30",
+            "cpm": "25.91",
+            "cpc": "2.00",
+            "frequency": "1.43",
+            "actions": [
+              { "action_type": "lead", "value": "14" },
+              { "action_type": "link_click", "value": "540" }
+            ],
+            "cost_per_action_type": [
+              { "action_type": "lead", "value": "101.43" },
+              { "action_type": "link_click", "value": "2.63" }
+            ],
+            "date_start": "2026-06-01",
+            "date_stop": "2026-06-30"
+          }
+        }
+      ]
+    },
+    {
+      "id": "act_000000004",
+      "name": "Total Roof Solutions – Ads",
+      "currency": "AUD",
+      "account_status": 1,
+      "timezone_name": "Australia/Sydney",
+      "campaigns": [
+        {
+          "id": "camp_004",
+          "name": "TRS – Lead Gen – Roofing – June 2026",
+          "status": "ACTIVE",
+          "effective_status": "ACTIVE",
+          "objective": "LEAD_GENERATION",
+          "daily_budget": "8000",
+          "lifetime_budget": null,
+          "budget_remaining": null,
+          "created_time": "2026-06-01T09:00:00+1000",
+          "updated_time": "2026-06-29T16:45:00+1000",
+          "adsets": [
+            {
+              "id": "adset_004a",
+              "name": "TRS – Broad – Homeowners – Sydney + Newcastle",
+              "status": "ACTIVE",
+              "effective_status": "LEARNING",
+              "daily_budget": "8000",
+              "optimization_goal": "LEAD_GENERATION",
+              "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
+              "learning_stage_info": {
+                "status": "LEARNING",
+                "attribution_windows": ["7d_click"],
+                "reasons": []
+              }
+            }
+          ],
+          "insights": {
+            "spend": "3280.00",
+            "impressions": "112000",
+            "reach": "78400",
+            "clicks": "2240",
+            "inline_link_clicks": "1860",
+            "ctr": "2.00",
+            "cpm": "29.29",
+            "cpc": "1.46",
+            "frequency": "1.43",
+            "actions": [
+              { "action_type": "lead", "value": "52" },
+              { "action_type": "link_click", "value": "1860" }
+            ],
+            "cost_per_action_type": [
+              { "action_type": "lead", "value": "63.08" },
+              { "action_type": "link_click", "value": "1.76" }
+            ],
+            "date_start": "2026-06-01",
+            "date_stop": "2026-06-30"
+          }
+        }
+      ]
+    },
+    {
+      "id": "act_000000005",
+      "name": "Breezy Air Conditioning – Ads",
+      "currency": "AUD",
+      "account_status": 1,
+      "timezone_name": "Australia/Brisbane",
+      "campaigns": [
+        {
+          "id": "camp_005",
+          "name": "BAC – Lead Gen – AC Install – June 2026",
+          "status": "ACTIVE",
+          "effective_status": "ACTIVE",
+          "objective": "LEAD_GENERATION",
+          "daily_budget": "5000",
+          "lifetime_budget": null,
+          "budget_remaining": null,
+          "created_time": "2026-05-20T11:00:00+1000",
+          "updated_time": "2026-06-29T10:00:00+1000",
+          "adsets": [
+            {
+              "id": "adset_005a",
+              "name": "BAC – Broad – Homeowners – Brisbane + Gold Coast",
+              "status": "ACTIVE",
+              "effective_status": "ACTIVE",
+              "daily_budget": "5000",
+              "optimization_goal": "LEAD_GENERATION",
+              "bid_strategy": "LOWEST_COST_WITHOUT_CAP",
+              "learning_stage_info": { "status": "STABLE" }
+            }
+          ],
+          "insights": {
+            "spend": "2640.00",
+            "impressions": "88000",
+            "reach": "59200",
+            "clicks": "1760",
+            "inline_link_clicks": "1420",
+            "ctr": "2.00",
+            "cpm": "30.00",
+            "cpc": "1.50",
+            "frequency": "1.49",
+            "actions": [
+              { "action_type": "lead", "value": "61" },
+              { "action_type": "link_click", "value": "1420" }
+            ],
+            "cost_per_action_type": [
+              { "action_type": "lead", "value": "43.28" },
+              { "action_type": "link_click", "value": "1.86" }
+            ],
+            "date_start": "2026-06-01",
+            "date_stop": "2026-06-30"
+          }
+        }
+      ]
+    }
+  ]
+}
