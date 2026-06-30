@@ -26,9 +26,13 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { config as loadEnv } from 'dotenv';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
+
+// .env is local-only and never committed — load it before reading any env vars
+loadEnv({ path: path.join(ROOT, '.env') });
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
