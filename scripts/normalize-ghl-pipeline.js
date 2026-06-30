@@ -31,17 +31,45 @@ import { config as loadEnv } from 'dotenv';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-// .env is local-only and never committed — must load before reading any env vars
-loadEnv({ path: path.join(ROOT, '.env') });
+// ── Load .env ─────────────────────────────────────────────────────────────────
+// override:true ensures .env values win even if the shell already exported
+// the variable (e.g. from a prior `export DATA_MODE=mock`).
+
+const ENV_PATH = path.join(ROOT, '.env');
+const envResult = loadEnv({ path: ENV_PATH, override: true });
+
+// Diagnostics — printed before anything else so failures are visible
+console.log('\n🔧 AgencyOS — Normalizer boot diagnostics');
+console.log(`   cwd:              ${process.cwd()}`);
+console.log(`   script root:      ${ROOT}`);
+console.log(`   .env path:        ${ENV_PATH}`);
+if (envResult.error) {
+  console.error(`   .env load:        ❌ FAILED — ${envResult.error.message}`);
+  console.error('   DATA_MODE cannot be read. Add .env to the project root.');
+  process.exit(1);
+} else {
+  const loadedKeys = Object.keys(envResult.parsed || {});
+  console.log(`   .env load:        ✓ (${loadedKeys.length} variable(s) loaded)`);
+}
 
 // ── Config ────────────────────────────────────────────────────────────────────
 
-const DATA_MODE_RAW = process.env.DATA_MODE;
-if (!DATA_MODE_RAW) {
-  console.warn('\n⚠️  DATA_MODE is not set in .env — defaulting to "mock".');
-  console.warn('   To use live GHL data: set DATA_MODE=live in .env and run npm run ghl:fetch first.\n');
+const DATA_MODE = process.env.DATA_MODE || null;
+console.log(`   DATA_MODE:        ${DATA_MODE ?? '(not set)'}`);
+
+if (!DATA_MODE) {
+  console.error('\n❌ DATA_MODE is not set in .env.');
+  console.error('   Add one of: DATA_MODE=live | DATA_MODE=mock | DATA_MODE=manual');
+  console.error('   For live GHL data: DATA_MODE=live (requires npm run ghl:fetch first)\n');
+  process.exit(1);
 }
-const DATA_MODE = DATA_MODE_RAW || 'mock';
+
+const VALID_MODES = ['mock', 'manual', 'semi-live', 'live'];
+if (!VALID_MODES.includes(DATA_MODE)) {
+  console.error(`\n❌ DATA_MODE="${DATA_MODE}" is not a recognised mode.`);
+  console.error(`   Valid values: ${VALID_MODES.join(' | ')}\n`);
+  process.exit(1);
+}
 
 // Parse --input flag
 const inputFlagIndex = process.argv.indexOf('--input');
@@ -61,20 +89,31 @@ const EXCLUDED_PATH = path.join(ROOT, 'data', 'live', 'excluded-records.json');
 // Maps GHL pipeline stage names to AgencyOS lifecycle stages.
 // Update this map if your GHL stage names differ.
 
+// GHL stage name → AgencyOS normalised stage slug.
+// The slug is what briefings and dashboards use — keep it stable even if GHL stage names change.
 const STAGE_MAP = {
-  'Lead Won':             'Lead Won',
-  'Onboarding':           'Onboarding',
-  'Assets Pending':       'Assets Pending',
-  'Build In Progress':    'Build In Progress',
-  'Internal QA':          'Internal QA',
-  'Client Review':        'Client Review',
-  'Live':                 'Live',
-  'Optimisation':         'Optimisation',
-  'Optimization':         'Optimisation',    // US spelling fallback
-  'At Risk':              'At Risk',
-  'Expansion Opportunity':'Expansion Opportunity',
-  'Churned':              'Churned',
-  // Add your GHL stage names here if they differ from above
+  // ── Active Clients Pipeline stages ──────────────────────────────────────────
+  'Urgent':                          'urgent',
+  'Onboarding':                      'onboarding',
+  'Building':                        'building',
+  'Recently Launched, Checkins #1/2':'recently_launched',
+  'Live > 1 month':                  'live',
+  'Paused':                          'paused',
+  'Exiting':                         'exiting',
+  'Cancelled':                       'cancelled',
+
+  // ── Legacy / alternate stage names (kept for backwards compat) ───────────────
+  'Lead Won':              'onboarding',
+  'Assets Pending':        'building',
+  'Build In Progress':     'building',
+  'Internal QA':           'building',
+  'Client Review':         'recently_launched',
+  'Live':                  'live',
+  'Optimisation':          'live',
+  'Optimization':          'live',
+  'At Risk':               'urgent',
+  'Expansion Opportunity': 'live',
+  'Churned':               'cancelled',
 };
 
 // ── Health Score Calculator ───────────────────────────────────────────────────
@@ -373,7 +412,8 @@ function normalizeFromGHLExport(raw) {
       package: cf.package || null,
       mrr: cf.mrr ? parseInt(cf.mrr, 10) : null,
 
-      stage: mappedStage || 'Unknown',
+      stage: mappedStage || 'unknown',
+      ghl_stage: opp.stage_name || null,   // original GHL stage name, preserved verbatim
       owner: opp.assigned_to || null,
       launch_date: toISODate(cf.launch_date),
       contract_end_date: toISODate(opp.close_date),
@@ -566,11 +606,20 @@ function main() {
   console.log(`   Input:     ${path.relative(ROOT, inputPath)}`);
   console.log(`   Output:    ${path.relative(ROOT, OUTPUT_PATH)}\n`);
 
+  // Loud fail: live mode requires the raw live file from ghl:fetch
+  if (DATA_MODE === 'live' && !fs.existsSync(inputPath)) {
+    console.error(`❌ DATA_MODE=live but live GHL raw file is missing.`);
+    console.error(`   Expected: ${path.relative(ROOT, inputPath)}`);
+    console.error(`   Run: npm run ghl:fetch`);
+    console.error(`   Then retry: npm run normalize\n`);
+    process.exit(1);
+  }
+
   // Read input
   if (!fs.existsSync(inputPath)) {
-    console.error(`❌ Input file not found: ${inputPath}`);
-    console.error(`   For mock mode, run: npm run normalize`);
-    console.error(`   For manual mode, drop your export at: data/live/raw-ghl-pipeline.json`);
+    console.error(`❌ Input file not found: ${path.relative(ROOT, inputPath)}`);
+    if (DATA_MODE === 'mock') console.error(`   Expected at: sample-data/clients.json`);
+    else console.error(`   Drop your export at: data/live/raw-ghl-pipeline.example.json`);
     process.exit(1);
   }
 

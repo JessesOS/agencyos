@@ -4,37 +4,49 @@
 
 ## 1. Executive Summary
 
-The RT Digital active portfolio of 6 clients sits at a combined $23,100 MRR, with 3 clients performing at or above expectations and 2 in active at-risk stages. $4,800 MRR (Pristine Property Services) is at immediate churn risk — Karen has been uncontacted for 16 days following a frustrated message on June 14, renewal is approximately 3.5 weeks out, and this risk has been open in the register for 15 days with no resolution. The single most urgent action today is Jesse calling Karen personally before close of business.
+The normalized client feed contains 3 unique active clients (Bruce Chaplin / BCTD Management, Ben Baker, Troy Rudoll), all returning null across every data field and flagged low confidence — no health scores, MRR, or performance metrics are available from the live data. However, the open task register and prior risk register surface **Pristine Property Services** as an active critical churn risk (open 15+ days) with two same-day deadlines, and **Ace Plumbing & Gas** as an ongoing high-risk situation now 8 days in. Total MRR at risk cannot be quantified from available data, but based on task severity and risk register status, the most urgent single action today is **Jesse calling Karen at Pristine Property Services — this was due today and is already critical**.
 
 ---
 
 ## 2. Critical Client Risks
 
-**Pristine Property Services** (Health: 34/100 · MRR: $4,800 · Renews: ~2026-07-21)
+> ⚠️ **Data note:** Health scores, MRR figures, CPL data, and contract dates are not present in the normalized client feed for any record. The risk assessments below are derived entirely from the open task register and prior risk register. Confidence: **low-to-medium**. Treat as directional, not definitive.
 
-- **Risk signals:**
-  - CPL $263 vs $60 target — 4.4× over target
-  - 8 leads MTD vs implied volume target — $2,500 in ad spend for 8 leads
-  - Karen's own calculated CPL: $312 (she included additional costs in her figure)
-  - 16 days since last contact — Karen messaged 2026-06-14, no personal response from Jesse to date
-  - 14 open GHL conversations unactioned; GHL last login 18 days ago
-  - Renewal risk: critical · Risk register status: open for 15 days
-  - Campaign restructure (new targeting + creative) flagged as due today — status not confirmed complete
+---
 
-- **Internal action:** Jesse calls Karen personally today (2026-06-30) before 5pm AEST. Ads Manager delivers campaign restructure plan today (2026-06-30). Jesse prepares goodwill retention offer to table on the call — e.g. a partial credit or a free month of reporting — before the call begins.
+**Pristine Property Services** (Health: null/100 · MRR: null · Renews: unknown)
+
+- **Risk signals:** Critical risk open for **15 days** per prior risk register — no resolution recorded. Two critical/high tasks due **today (2026-06-30)**: personal call to Karen (Jesse, critical) and campaign restructure plan (Ads Manager, critical). A third task — goodwill retention offer — also due today (Jesse, high). Campaign performance data is unavailable from feed; the campaign restructure task implies underperformance sufficient to require a full targeting and creative overhaul.
+- **Internal action:** Jesse calls Karen today — 2026-06-30 — before end of business. Ads Manager delivers campaign restructure plan to Jesse today so Jesse can reference specifics on the call. Jesse prepares goodwill retention offer before or immediately after the call.
 
 - **⚠️ DRAFT — REQUIRES HUMAN APPROVAL BEFORE SENDING**
-  > Hi Karen, it's Jesse from RT Digital. I want to call you directly today — I've seen your message from June 14 and I completely understand why you're frustrated. You're right that the results haven't been where they should be: $263 per lead against the ~$60 we discussed at onboarding isn't acceptable, and I haven't communicated with you about it quickly enough. I want to walk you through what went wrong, what we've already changed on the campaign, and what I'm putting on the table to make this right. Are you available for a 20-minute call today? I can work around your schedule.
+
+  > Hey Karen, it's Jesse from RT Digital. I wanted to reach out personally today — I know the campaign results recently haven't been where they need to be, and that's on us to fix. I've had the team working on a full restructure plan covering new targeting and fresh creative, and I want to walk you through it directly. I also want to make sure you feel looked after through this — I've put together something on our end to back that up. Can we jump on a quick call today or first thing tomorrow? I want to make this right.
+
+---
+
+**Ace Plumbing & Gas** (Health: null/100 · MRR: null · Renews: unknown)
+
+- **Risk signals:** High-severity risk open for **8 days** per prior risk register, status in_progress. Two tasks due in the next 24 hours: personal check-in message from Jesse due **today (2026-06-30)**, and new creative brief (3 fresh ad concepts) due **2026-07-01** (Ads Manager). No CPL, leads MTD, or sentiment data available from feed — risk severity inferred from task register only.
+- **Internal action:** Jesse sends personal check-in message to Ace Plumbing & Gas contact today (2026-06-30). Ads Manager delivers 3 ad concept briefs by 2026-07-01 COB.
+
+- **⚠️ DRAFT — REQUIRES HUMAN APPROVAL BEFORE SENDING**
+
+  > Hey [Contact name], Jesse here from RT Digital. Just wanted to drop you a personal note — I've been keeping a close eye on your account and I know we've had a few things to work through. I've briefed the team on new ad concepts and we'll have fresh creative directions ready for your review by tomorrow. I'm across it personally. Anything you need in the meantime, come straight to me.
+
+---
+
+*No third critical client entry raised. Maximum of 3 critical flags applies — Sharp Edge Electrical is low severity and does not qualify for this section.*
 
 ---
 
 ## 3. Watchlist
 
-**Ace Plumbing & Gas** (Health: 61/100 · At Risk stage · Risk register: high severity, 7 days open)
-CPL is $135 vs $75 target — 1.8× over — with ad frequency at 3.8, indicating creative fatigue as the primary driver; monitor whether the new creative brief (due 2026-07-01) ships on time and whether Tony's responsiveness improves after Jesse's check-in today. **Escalation trigger:** If CPL does not move below $100 within 7 days of new creative going live, or if Tony does not respond to today's check-in, escalate to At Risk — Critical.
+**Sharp Edge Electrical** — Low-severity risk flagged in the prior risk register (0 days open). A Gold Coast expansion proposal is due 2026-07-05 (Jesse). Escalation trigger: proposal not delivered by 2026-07-05 or client signals hesitation about the expansion scope.
 
-**GreenThumb Landscaping** (Health: 75/100 · Build In Progress · No campaigns live)
-Build is blocked on Sam's brand assets (logo + photos); Sam committed to delivering by 2026-07-01, and funnel completion is targeted for 2026-07-03 — zero leads generated MTD is expected at this stage but becomes a relationship risk if launch slips past mid-July. **Escalation trigger:** If assets are not received by 2026-07-02, Delivery Lead escalates to Jesse to apply direct client pressure before the build window closes.
+**GreenThumb Landscaping** — Pre-launch with a confirmed blocker: brand assets not yet received from client contact Sam. Funnel build cannot proceed until assets are in hand. Escalation trigger: assets not received by 2026-07-01 (when the chase task is due) — if Sam is unresponsive, Jesse needs to step in before the 2026-07-03 funnel build deadline slips.
+
+**Breezy Air Conditioning** — No risk register entry but a second location proposal is due 2026-07-07 (Jesse). Currently appears healthy enough to be in expansion conversations. Escalation trigger: proposal not ready by 2026-07-07 or client goes quiet before that date.
 
 ---
 
@@ -42,32 +54,23 @@ Build is blocked on Sam's brand assets (logo + photos); Sam committed to deliver
 
 | Priority | Action | Owner | Due |
 |---|---|---|---|
-| 🔴 Critical | Call Karen (Pristine Property Services) personally — address CPL $263 vs $60, no contact for 16 days, table retention offer | Jesse | 2026-06-30 (today, before 5pm AEST) |
-| 🔴 Critical | Deliver Pristine Property Services campaign restructure plan — new targeting + creative | Ads Manager | 2026-06-30 (today) |
-| 🟠 High | Prepare goodwill retention offer for Pristine Property Services (credit or service concession) before Karen call | Jesse | 2026-06-30 (before call) |
-| 🟠 High | Send personal check-in message to Tony (Ace Plumbing & Gas) — acknowledge leads have felt slow, share the plan | Jesse | 2026-06-30 (today) |
-| 🟠 High | Deliver new creative brief — 3 fresh ad concepts for Ace Plumbing & Gas (freq 3.8, CPL $135 vs $75 target) | Ads Manager | 2026-07-01 |
-| 🟠 High | Chase Sam (GreenThumb Landscaping) for brand assets — committed delivery date is 2026-07-01 | Delivery Lead | 2026-07-01 |
-| 🟠 High | Complete GreenThumb Landscaping funnel build once assets received | Delivery Lead | 2026-07-03 |
-| 🟠 High | Draft Gold Coast expansion proposal for Craig (Sharp Edge Electrical) | Jesse | 2026-07-05 |
-| 🟠 High | Prepare second location proposal for Mark Tran (Breezy Air Conditioning — Q3 expansion intent confirmed) | Jesse | 2026-07-07 |
-| 🟡 Opportunity | Initiate Growth Engine upgrade conversation with Darren (Total Roof Solutions) — follow-up identified at Jun 26 check-in | Jesse | Week of 2026-07-07 |
+| 🔴 Critical | Call Karen at Pristine Property Services — personal retention call | Jesse | 2026-06-30 (today, before EOB) |
+| 🔴 Critical | Deliver campaign restructure plan (new targeting + creative) for Pristine Property Services | Ads Manager | 2026-06-30 (today, before Jesse's call) |
+| 🔴 Critical | Prepare and present goodwill retention offer to Pristine Property Services | Jesse | 2026-06-30 (today, on or immediately after the Karen call) |
+| 🟠 High | Send personal check-in message to Ace Plumbing & Gas contact | Jesse | 2026-06-30 (today) |
+| 🟠 High | Deliver 3 new ad concept briefs for Ace Plumbing & Gas | Ads Manager | 2026-07-01 |
+| 🟠 High | Chase Sam (GreenThumb Landscaping) for brand assets | Delivery Lead | 2026-07-01 |
+| 🟠 High | Complete GreenThumb Landscaping funnel build (assets dependent) | Delivery Lead | 2026-07-03 |
+| 🟠 High | Draft Gold Coast expansion proposal for Sharp Edge Electrical | Jesse | 2026-07-05 |
+| 🟠 High | Prepare second location proposal for Breezy Air Conditioning | Jesse | 2026-07-07 |
 
 ---
 
 ## 5. Healthy Clients
 
-**Sharp Edge Electrical** (Health: 88/100 · Full-Funnel Partner · $5,500 MRR)
-CPL is $38 vs $50 target — 24% under target — with 24 leads MTD and last contact 3 days ago. Craig is actively engaged, referring clients, and has confirmed intent to open a Gold Coast second location — the expansion proposal due 2026-07-05 is a live revenue opportunity.
+No clients in the normalized feed have a health score ≥ 75 — all three records (Bruce Chaplin / BCTD Management, Ben Baker, Troy Rudoll) return null health scores and null performance data. No healthy client entries can be confirmed from available data.
 
-**Total Roof Solutions** (Health: 82/100 · Lead Machine · $2,000 MRR)
-CPL is $44 vs $50 target with 14 leads MTD. Darren explicitly flagged at the June 26 check-in that he's struggling to follow up quickly enough — a direct and warm opening for a Growth Engine upgrade conversation (automations not currently live on his package), which would meaningfully increase MRR.
-
-**GreenThumb Landscaping** (Health: 75/100 · Growth Engine · $2,800 MRR · Build Phase)
-No campaigns are live (null CPL, 0 leads MTD) — this is expected at Build In Progress stage, not a performance flag. GHL sub-account and pipeline are configured, and Sam's engagement on the June 28 onboarding call was positive; health score is appropriate given the asset blocker detailed in Section 3.
-
-**Breezy Air Conditioning** (Health: 91/100 · Full-Funnel Partner · $5,000 MRR)
-Highest health score in the portfolio. CPL is $89 vs $100 target with 31 leads MTD, and the AI voice agent is booking 40% of inbound enquiries unassisted. Mark Tran has referred 2 businesses and has confirmed a Q3 second-location launch — the second location proposal (due 2026-07-07) is the most immediately actionable expansion revenue in the portfolio.
+**Breezy Air Conditioning** is referenced in the task register with an expansion proposal in play (second location), which is a positive signal, but no health score or metrics are available to formally classify this client as healthy. It will be surfaced in the Watchlist (Section 3) as a growth opportunity to protect.
 
 ---
 
@@ -76,22 +79,30 @@ Highest health score in the portfolio. CPL is $89 vs $100 target with 31 leads M
 **Client:** Pristine Property Services · **Priority:** Critical
 ⚠️ DRAFT — REQUIRES HUMAN APPROVAL BEFORE SENDING
 
-> Hi Karen, it's Jesse from RT Digital. I want to call you directly today — I've seen your message from June 14 and I completely understand why you're frustrated. You're right that the results haven't been where they should be: $263 per lead against the ~$60 we discussed at onboarding isn't acceptable, and I haven't communicated with you about it quickly enough. I want to walk you through what went wrong, what we've already changed on the campaign, and what I'm putting on the table to make this right. Are you available for a 20-minute call today? I can work around your schedule.
+> Hey Karen, it's Jesse from RT Digital. I wanted to reach out personally today — I know the campaign results recently haven't been where they need to be, and that's on us to fix. I've had the team working on a full restructure plan covering new targeting and fresh creative, and I want to walk you through it directly. I also want to make sure you feel looked after through this — I've put together something on our end to back that up. Can we jump on a quick call today or first thing tomorrow? I want to make this right.
+
+---
+
+**Client:** Ace Plumbing & Gas · **Priority:** High
+⚠️ DRAFT — REQUIRES HUMAN APPROVAL BEFORE SENDING
+
+> Hey [Contact name], Jesse here from RT Digital. Just wanted to drop you a personal note — I've been keeping a close eye on your account and I know we've had a few things to work through. I've briefed the team on new ad concepts and we'll have fresh creative directions ready for your review by tomorrow. I'm across it personally. Anything you need in the meantime, come straight to me.
 
 ---
 
 ## 7. Data Gaps and Low Confidence Items
 
-**All 6 client records are flagged as medium confidence.** No records are marked high confidence. The following specific gaps are noted:
+**Scope-critical data gap — entire normalized feed:**
+All 3 unique client records in the feed (Bruce Chaplin / BCTD Management PTY LTD, Ben Baker, Troy Rudoll) have null values for every meaningful field: package, MRR, stage (two are "Unknown"), health score, last contact, days since contact, renewal risk, contract end date, all Meta performance fields, GHL login data, notes, and meeting summaries. Every record carries `data_confidence: low`. This means:
+- Total MRR at risk cannot be calculated — reported as null.
+- No health scores could be generated — no clients qualified for Section 2 via the primary health_score trigger. Critical and high risk flags in this briefing are sourced **entirely from the external task register and prior risk register**, not from live GHL/Meta data.
+- Client sentiment is unknown for all three records — no assertion made.
+- Bruce Chaplin (BCTD Management) appeared **5 times** in the feed as a duplicate of the same ID (`cli_ghl_NXgCyxmEttIRGscDJzLC`). Ben Baker and Troy Rudoll each appeared **5 times** as duplicates of their respective IDs. Duplicates were deduplicated before analysis — 3 unique clients assessed.
 
-| Client | Gap | Impact on Analysis |
-|---|---|---|
-| Pristine Property Services | Renewal date is not a discrete field — derived as "~3.5 weeks" from notes, approximated to 2026-07-21 | Renewal urgency is directionally correct but the precise date is unconfirmed. Jesse should verify the contract date before the Karen call today. |
-| Pristine Property Services | Karen's frustrated message content is partially quoted in meeting notes, not a verified direct transcript | Tone and exact figures are treated as accurate for briefing purposes; Jesse should review the original GHL message thread before calling. |
-| Ace Plumbing & Gas | Frequency figure (3.8) appears in notes only — not surfaced as a discrete structured field | Treated as accurate; if Meta Ads dashboard shows a different figure, the creative brief priority stands but the diagnosis may need adjustment. |
-| All clients | `data_confidence: medium` across the board — no field-level explanation provided for why confidence is not high | Analysis is sound given the data provided, but any automated syncs or manual data entry errors would not be detectable from this snapshot alone. |
-| Breezy Air Conditioning | CPL $89 is above the $60 benchmark mentioned in some tradie market guidance, but target is set at $100 | Target CPL appears client-specific and agreed — no issue flagged, but Jesse should confirm the $100 target was formally agreed with Mark at onboarding. |
-| GreenThumb Landscaping | meta_cpl is null (expected — pre-launch) | Not a risk signal; excluded from CPL performance analysis. |
+**Task register clients not in normalized feed:**
+Pristine Property Services, Ace Plumbing & Gas, Sharp Edge Electrical, GreenThumb Landscaping, and Breezy Air Conditioning all appear in the open task register and/or prior risk register but are **absent from the normalized client feed**. This is the single largest data gap in this briefing. All risk analysis for these five clients is based solely on task titles, due dates, owners, and prior risk severity — no MRR, CPL, health scores, or contact data is available. Treat all risk ratings for these clients as directional.
+
+**Recommended fix:** Investigate why the normalized feed is returning only 3 records (with duplicates) and why high-priority clients like Pristine Property Services are not populating. Likely a pipeline filter or GHL sync issue. This should be resolved before the next briefing cycle.
 
 ---
 
@@ -112,4 +123,4 @@ Before taking any action based on this briefing:
 
 All critical escalations must be actioned by Jesse personally.
 
-*Generated by Client Risk Agent · AgencyOS · Data mode: mock · 2026-06-30T04:04:48.104Z*
+*Generated by Client Risk Agent · AgencyOS · Data mode: live · 2026-06-30T09:26:59.534Z*
