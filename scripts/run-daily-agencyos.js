@@ -7,13 +7,17 @@
  *   npm run daily
  *
  * Sequence:
- *   1. Test GHL connection
- *   2. Fetch GHL Active Clients Pipeline
- *   3. Normalize data into AgencyOS schema
- *   4. Generate Client Risk Briefing (Claude API)
- *   5. Build live local HTML preview pages
- *   6. Build executive summary
- *   7. Open generated pages in browser (macOS)
+ *   1.  Test GHL connection
+ *   2.  Fetch GHL Active Clients Pipeline
+ *   3.  Normalize GHL data into AgencyOS schema
+ *   4.  Normalize Meta Ads data (defensive — example mode only until Phase 3)
+ *   5.  Build client intelligence (join GHL + Meta risk signals)
+ *   6.  Generate Client Risk Briefing (Claude API)
+ *   7.  Build decision queue (structured daily action items)
+ *   8.  Build problem queue (first problem-to-action loop: stale contact)
+ *   9.  Build live local HTML preview pages
+ *  10.  Build executive summary
+ *  11.  Open generated pages in browser (macOS)
  *
  * READ-ONLY GUARANTEE:
  *   This script and all child scripts use HTTP GET only.
@@ -45,6 +49,8 @@ const NORMALIZED_PATH  = path.join(ROOT, 'data', 'live', 'active-clients.normali
 const META_NORM_PATH   = path.join(ROOT, 'data', 'live', 'meta-ads.normalized.json');
 const INTEL_PATH       = path.join(ROOT, 'data', 'live', 'client-intelligence.normalized.json');
 const BRIEFING_PATH    = path.join(ROOT, 'data', 'live', 'client-risk-briefing.output.md');
+const DECISION_PAGE    = path.join(ROOT, 'app', 'generated', 'decision-queue.html');
+const PROBLEM_PAGE     = path.join(ROOT, 'app', 'generated', 'problem-queue.html');
 const BRIEFING_PAGE    = path.join(ROOT, 'app', 'generated', 'live-briefing.html');
 const DASHBOARD_PAGE   = path.join(ROOT, 'app', 'generated', 'live-client-command-center.html');
 const EXEC_PAGE        = path.join(ROOT, 'app', 'generated', 'executive-summary.html');
@@ -122,10 +128,13 @@ function checkConfig() {
   const metaMode       = process.env.META_DATA_MODE || process.env.DATA_MODE || 'example';
   const model          = process.env.AGENT_MODEL || 'claude-sonnet-4-6';
 
+  const clientScope    = process.env.AGENCYOS_CLIENT_SCOPE || 'active_pipeline';
+
   const isSet  = v => v && !v.includes('your_') && v.trim() !== '';
 
   info(`Location ID:       ${isSet(locationId) ? locationId : '⚠ NOT SET'}`);
   info(`Active pipeline:   ${isSet(pipelineId) ? pipelineId + ' ✓' : '⚠ NOT SET — all pipelines will be fetched'}`);
+  info(`Client scope:      ${clientScope}`);
   info(`GHL data mode:     ${ghlMode}`);
   info(`Meta data mode:    ${metaMode}`);
   info(`Anthropic model:   ${model}`);
@@ -158,7 +167,7 @@ function checkConfig() {
 function openPages() {
   if (os.platform() !== 'darwin') return;  // `open` is macOS-only
 
-  const pages = [EXEC_PAGE, BRIEFING_PAGE, DASHBOARD_PAGE];
+  const pages = [EXEC_PAGE, PROBLEM_PAGE, DECISION_PAGE, BRIEFING_PAGE, DASHBOARD_PAGE];
   for (const p of pages) {
     if (fs.existsSync(p)) {
       spawnSync('open', [p], { stdio: 'ignore' });
@@ -188,7 +197,7 @@ async function main() {
 
   // ── Step 1: GHL connection test ───────────────────────────────────────────
 
-  step(1, 8, 'GHL Connection Test');
+  step(1, 10, 'GHL Connection Test');
   const connResult = runScript('test-ghl-connection.js');
   results.connection = connResult.ok;
 
@@ -202,7 +211,7 @@ async function main() {
 
   // ── Step 2: Fetch GHL pipeline ────────────────────────────────────────────
 
-  step(2, 8, 'Fetch GHL Active Clients Pipeline');
+  step(2, 10, 'Fetch GHL Active Clients Pipeline');
   const fetchResult = runScript('fetch-ghl-pipeline.js');
   results.fetch = fetchResult.ok;
 
@@ -228,7 +237,7 @@ async function main() {
 
   // ── Step 3: Normalize GHL ────────────────────────────────────────────────
 
-  step(3, 8, 'Normalize GHL Data');
+  step(3, 10, 'Normalize GHL Data');
   const normResult = runScript('normalize-ghl-pipeline.js');
   results.normalize = normResult.ok;
 
@@ -248,8 +257,16 @@ async function main() {
     const atRisk    = clients.filter(c => c.health_score !== null && c.health_score < 50).length;
     const dataMode  = normData._meta?.data_mode || 'unknown';
 
+    const scope         = normData._meta?.client_scope || 'active_pipeline';
+    const scopeBefore   = normData._meta?.scope_total_before;
+    const scopeAfter    = normData._meta?.scope_total_after;
+
     ok(`${clients.length} active client(s) normalized`);
     info(`Data mode:         ${dataMode}`);
+    info(`Client scope:      ${scope}`);
+    if (scope !== 'active_pipeline' && scopeBefore != null) {
+      info(`Scoped clients:    ${scopeAfter} of ${scopeBefore} (${scopeBefore - scopeAfter} excluded by scope)`);
+    }
     info(`Confidence:        high=${highConf}  medium=${medConf}  low=${lowConf}`);
     if (atRisk > 0) warn(`${atRisk} client(s) with health score < 50 — check briefing`);
     if (normData._meta?.excluded_count > 0) info(`Excluded records:  ${normData._meta.excluded_count} (see excluded-records.json)`);
@@ -260,7 +277,7 @@ async function main() {
 
   // ── Step 4: Normalize Meta (defensive — example mode only, no live fetch) ──
 
-  step(4, 8, 'Normalize Meta Ads Data');
+  step(4, 10, 'Normalize Meta Ads Data');
   const metaMode = process.env.META_DATA_MODE || process.env.DATA_MODE || 'example';
   if (metaMode === 'live' && !fs.existsSync(META_NORM_PATH)) {
     warn(`META_DATA_MODE=live but meta-ads.raw.live.json not yet fetched.`);
@@ -287,7 +304,7 @@ async function main() {
 
   // ── Step 5: Build client intelligence (join GHL + Meta) ───────────────────
 
-  step(5, 8, 'Build Client Intelligence');
+  step(5, 10, 'Build Client Intelligence');
   const intelResult = runScript('build-client-intelligence.js');
   results.intelligence = intelResult.ok;
 
@@ -309,7 +326,7 @@ async function main() {
 
   // ── Step 6: Generate briefing ─────────────────────────────────────────────
 
-  step(6, 8, 'Generate Client Risk Briefing');
+  step(6, 10, 'Generate Client Risk Briefing');
   const briefResult = runScript('run-client-risk-briefing.js');
   results.briefing = briefResult.ok;
 
@@ -328,9 +345,56 @@ async function main() {
     }
   }
 
-  // ── Step 7: Build live UI ─────────────────────────────────────────────────
+  // ── Step 7: Build decision queue ─────────────────────────────────────────
 
-  step(7, 8, 'Build Live Preview Pages');
+  step(7, 10, 'Build Decision Queue');
+  const decisionsResult = runScript('build-decision-queue.js');
+  results.decisions = decisionsResult.ok;
+
+  if (!decisionsResult.ok) {
+    warn('Decision queue build failed — continuing without decision queue.');
+    info('Run npm run decisions:build for diagnostics.');
+  } else {
+    const decisionData = readJson(path.join(ROOT, 'data', 'live', 'decision-queue.output.json'));
+    if (decisionData) {
+      const ps = decisionData._meta?.priority_summary || {};
+      ok(`${decisionData._meta?.decision_count || 0} decision item(s) generated`);
+      info(`Priority:          urgent=${ps.urgent || 0}  high=${ps.high || 0}  medium=${ps.medium || 0}  low=${ps.low || 0}`);
+      info(`Needs approval:    ${decisionData._meta?.human_approval_required || 0} item(s)`);
+    } else {
+      ok('Decision queue built');
+    }
+  }
+
+  // ── Step 8: Build problem queue ──────────────────────────────────────────
+
+  step(8, 10, 'Build Problem Queue');
+  const problemsResult = runScript('build-problem-queue.js');
+  results.problems = problemsResult.ok;
+
+  if (!problemsResult.ok) {
+    warn('Problem queue build failed — continuing without problem queue.');
+    info('Run npm run problems:build for diagnostics.');
+  } else {
+    const problemData = readJson(path.join(ROOT, 'data', 'live', 'problem-queue.output.json'));
+    if (problemData) {
+      const ps = problemData._meta?.priority_summary || {};
+      const n  = problemData._meta?.problem_count || 0;
+      if (n > 0) {
+        ok(`${n} problem item(s) requiring review`);
+        info(`Priority:          urgent=${ps.urgent || 0}  high=${ps.high || 0}  medium=${ps.medium || 0}`);
+        info(`All items:         draft-only — human approval required before any action`);
+      } else {
+        ok('Problem queue built — no stale contacts detected');
+      }
+    } else {
+      ok('Problem queue built');
+    }
+  }
+
+  // ── Step 9: Build live UI ─────────────────────────────────────────────────
+
+  step(9, 10, 'Build Live Preview Pages');
   const uiResult = runScript('build-live-dashboard.js');
   results.ui = uiResult.ok;
 
@@ -344,9 +408,9 @@ async function main() {
     info(`Client dashboard:  ${path.relative(ROOT, DASHBOARD_PAGE)}`);
   }
 
-  // ── Step 8: Build executive summary ──────────────────────────────────────
+  // ── Step 10: Build executive summary ─────────────────────────────────────
 
-  step(8, 8, 'Build Executive Summary');
+  step(10, 10, 'Build Executive Summary');
   const execResult = runScript('build-executive-summary.js');
   results.execSummary = execResult.ok;
 
@@ -375,13 +439,17 @@ async function main() {
   console.log(`  ${results.metaNormalize  ? '✓' : '⚠'}  Meta data normalized`);
   console.log(`  ${results.intelligence   ? '✓' : '⚠'}  Client intelligence joined`);
   console.log(`  ${results.briefing       ? '✓' : '✗'}  Briefing generated`);
+  console.log(`  ${results.decisions      ? '✓' : '⚠'}  Decision queue built`);
+  console.log(`  ${results.problems       ? '✓' : '⚠'}  Problem queue built`);
   console.log(`  ${results.ui             ? '✓' : '✗'}  Live preview pages built`);
   console.log(`  ${results.execSummary    ? '✓' : '✗'}  Executive summary built`);
 
-  if (results.ui || results.execSummary) {
+  if (results.ui || results.execSummary || results.decisions || results.problems) {
     console.log();
     console.log('  Review:');
     if (results.execSummary) console.log(`  →  ${path.relative(ROOT, EXEC_PAGE)}`);
+    if (results.problems)    console.log(`  →  ${path.relative(ROOT, PROBLEM_PAGE)}`);
+    if (results.decisions)   console.log(`  →  ${path.relative(ROOT, DECISION_PAGE)}`);
     if (results.ui)          console.log(`  →  ${path.relative(ROOT, BRIEFING_PAGE)}`);
     if (results.ui)          console.log(`  →  ${path.relative(ROOT, DASHBOARD_PAGE)}`);
   }
@@ -395,14 +463,16 @@ async function main() {
   console.log();
   console.log('  Next steps:');
   console.log('  1. Open the executive summary for a clean portfolio view');
-  console.log('  2. Open the live briefing for AI-drafted risk analysis');
-  console.log('  3. Open the client dashboard for per-client detail');
-  console.log('  4. Review and approve all draft actions before acting in GHL');
-  console.log('  5. AgencyOS is read-only — act in GHL, not in AgencyOS');
+  console.log('  2. Open the problem queue — review drafts and approve actions');
+  console.log('  3. Open the decision queue — work through urgent + high items');
+  console.log('  4. Open the live briefing for full AI-drafted risk analysis');
+  console.log('  5. Open the client dashboard for per-client detail');
+  console.log('  6. Review and approve all items before acting in GHL');
+  console.log('  7. AgencyOS is read-only — act in GHL, not in AgencyOS');
   console.log(`\n${DLINE}\n`);
 
   // Open pages in browser (macOS only)
-  if (results.ui || results.execSummary) {
+  if (results.ui || results.execSummary || results.decisions || results.problems) {
     openPages();
   }
 

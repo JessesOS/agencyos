@@ -1,0 +1,8 @@
+{
+  "_note": "Client scope configuration for AgencyOS. Copy to client-scope.local.json and fill in real values. client-scope.local.json is gitignored — never commit it.",
+  "scope_name": "scale_clients",
+  "include_client_names": [],
+  "include_ghl_client_ids": [],
+  "include_meta_ad_account_ids": [],
+  "notes": "Demo-safe client scope configuration. Add real client names or IDs to client-scope.local.json only."
+}

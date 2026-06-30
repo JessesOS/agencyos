@@ -73,6 +73,18 @@ function detectRiskSignals(campaign, targetCpl) {
   const { spend, leads, cpl, ctr, frequency, campaign_status, adset_statuses,
           learning_limited, budget_utilisation_pct, monthly_budget } = campaign;
 
+  const { has_insights, impressions } = campaign;
+
+  // No performance data in the date range
+  if (!has_insights) {
+    flags.push({
+      code: 'NO_RECENT_PERFORMANCE_DATA',
+      severity: 'medium',
+      detail: 'No performance data for this campaign in the selected date range',
+      recommended_action: 'Check whether the campaign ran during this period; verify billing and delivery in Ads Manager',
+    });
+  }
+
   // Campaign paused or inactive
   if (campaign_status === 'PAUSED') {
     flags.push({
@@ -83,12 +95,41 @@ function detectRiskSignals(campaign, targetCpl) {
     });
   }
 
+  if (campaign_status === 'WITH_ISSUES') {
+    flags.push({
+      code: 'CAMPAIGN_WITH_ISSUES',
+      severity: 'high',
+      detail: 'Campaign is flagged WITH_ISSUES in Meta — delivery may be affected',
+      recommended_action: 'Review campaign in Ads Manager — check for policy violations, billing issues, or creative rejections',
+    });
+  }
+
   if (campaign_status === 'ARCHIVED' || campaign_status === 'DELETED') {
     flags.push({
       code: 'CAMPAIGN_INACTIVE',
       severity: 'high',
       detail: `Campaign status is ${campaign_status} — no delivery`,
       recommended_action: 'Confirm campaign status with Ads Manager; restart if unintentional',
+    });
+  }
+
+  // Active campaign with no spend in the period
+  if (has_insights && (spend === null || spend === 0) && campaign_status === 'ACTIVE') {
+    flags.push({
+      code: 'NO_RECENT_SPEND',
+      severity: 'high',
+      detail: 'Campaign is active but shows $0 spend in the date range',
+      recommended_action: 'Check billing and payment method in Ads Manager',
+    });
+  }
+
+  // Has spend but zero leads tracked
+  if (has_insights && spend !== null && spend > 0 && (leads === null || leads === 0)) {
+    flags.push({
+      code: 'NO_RECENT_LEADS',
+      severity: 'high',
+      detail: `$${spend.toFixed(2)} spent with 0 leads tracked — conversion tracking may be broken`,
+      recommended_action: 'Verify lead form / conversion event is firing correctly; check Meta Events Manager',
     });
   }
 
@@ -284,8 +325,10 @@ function normalizeCampaign(account, campaign, clientMapping) {
   const cplVsTargetPct   = (cpl && targetCpl) ? parseFloat(((cpl - targetCpl) / targetCpl * 100).toFixed(1)) : null;
 
   // Assemble partial record for risk detection
+  const hasInsights = campaign.insights !== null && campaign.insights !== undefined;
   const partial = {
-    spend, leads, cpl, ctr, frequency,
+    spend, leads, cpl, ctr, frequency, impressions,
+    has_insights: hasInsights,
     campaign_status: campaign.effective_status || campaign.status,
     adset_statuses: adsetStatuses,
     learning_limited: learningLimited,
@@ -293,21 +336,23 @@ function normalizeCampaign(account, campaign, clientMapping) {
     monthly_budget: monthlyBudget,
   };
 
-  const riskFlags       = detectRiskSignals(partial, targetCpl);
-  const performanceStatus = derivePerformanceStatus(riskFlags, cplVsTargetPct);
+  const riskFlagDetails   = detectRiskSignals(partial, targetCpl);
+  const riskFlags         = riskFlagDetails.map(f => f.code.toLowerCase());
+  const performanceStatus = derivePerformanceStatus(riskFlagDetails, cplVsTargetPct);
   const { confidence, notes: confNotes } = scoreConfidence(partial);
 
   return {
     _meta: {
-      schema_version: '1.0',
-      source: 'meta_marketing_api_example',
+      schema_version: '1.1',
+      source: 'meta_marketing_api',
       source_record_id: campaign.id,
       normalized_at: new Date().toISOString(),
       data_confidence: confidence,
       confidence_notes: confNotes,
     },
     client_id:           clientMapping?.ghl_client_id || null,
-    client_name:         clientMapping?.client_name || account.name,
+    client_name:         clientMapping?.client_name || account.name || null,
+    account_name:        account.name || null,
     meta_ad_account_id:  account.id,
     campaign_id:         campaign.id,
     campaign_name:       campaign.name,
@@ -339,6 +384,7 @@ function normalizeCampaign(account, campaign, clientMapping) {
     adset_statuses:      adsetStatuses,
     learning_limited:    learningLimited,
     risk_flags:          riskFlags,
+    risk_flag_details:   riskFlagDetails,
   };
 }
 
@@ -390,24 +436,47 @@ function main() {
 
   // Normalise all campaigns across all ad accounts
   const normalizedCampaigns = [];
-  const adAccounts = raw.ad_accounts || [];
+  const adAccounts = raw.accounts || raw.ad_accounts || [];
 
+  let totalCampaignsFound   = 0;
+  let campaignsWithInsights = 0;
+  let campaignsPaused       = 0;
+  let campaignsWithIssues   = 0;
+
+  console.log(`\n   Accounts found: ${adAccounts.length}`);
   for (const account of adAccounts) {
-    for (const campaign of (account.campaigns || [])) {
+    const campaigns = account.campaigns || [];
+    console.log(`   → ${account.name || account.id}: ${campaigns.length} campaign(s)`);
+    totalCampaignsFound += campaigns.length;
+
+    for (const campaign of campaigns) {
+      const status = (campaign.effective_status || campaign.status || '').toUpperCase();
+      if (campaign.insights !== null && campaign.insights !== undefined) campaignsWithInsights++;
+      if (status === 'PAUSED')      campaignsPaused++;
+      if (status === 'WITH_ISSUES') campaignsWithIssues++;
+
       const mapping = clientMap.find(m => m.meta_ad_account_id === account.id) || null;
       const normalised = normalizeCampaign(account, campaign, mapping);
       normalizedCampaigns.push(normalised);
     }
   }
 
+  const campaignsWithoutInsights = totalCampaignsFound - campaignsWithInsights;
+
+  console.log(`\n   Total campaigns found:      ${totalCampaignsFound}`);
+  console.log(`   Campaigns with insights:    ${campaignsWithInsights}`);
+  console.log(`   Campaigns without insights: ${campaignsWithoutInsights}`);
+  console.log(`   Paused campaigns:           ${campaignsPaused}`);
+  console.log(`   With-issues campaigns:      ${campaignsWithIssues}`);
+
   const output = {
     _meta: {
-      schema_version: '1.0',
+      schema_version: '1.1',
       normalized_at: new Date().toISOString(),
       data_mode: DATA_MODE,
       source_file: path.relative(ROOT, inputPath),
       generated_by: 'scripts/normalize-meta-ads.js',
-      date_range: raw._date_range || null,
+      date_range: raw.date_range || raw._date_range || null,
       record_count: normalizedCampaigns.length,
       note: raw._note || null,
     },
@@ -425,12 +494,12 @@ function main() {
     byStatus[c.performance_status] = (byStatus[c.performance_status] || 0) + 1;
   }
 
-  console.log(`✓  Normalised ${normalizedCampaigns.length} campaign(s)`);
-  console.log(`   Total spend MTD:  $${totalSpend.toFixed(2)}`);
-  console.log(`   Total leads MTD:  ${totalLeads}`);
-  console.log(`   Avg CPL:          $${totalLeads > 0 ? (totalSpend / totalLeads).toFixed(2) : '—'}`);
+  console.log(`\n✓  Normalized campaigns written: ${normalizedCampaigns.length}`);
+  console.log(`   Total spend:      $${totalSpend.toFixed(2)}`);
+  console.log(`   Total leads:      ${totalLeads}`);
+  console.log(`   Avg CPL:          ${totalLeads > 0 ? '$' + (totalSpend / totalLeads).toFixed(2) : '—'}`);
   console.log(`   With risk flags:  ${withRiskFlags}`);
-  console.log(`   Status:           ${Object.entries(byStatus).map(([k, v]) => `${k}=${v}`).join('  ')}`);
+  console.log(`   Status breakdown: ${Object.entries(byStatus).map(([k, v]) => `${k}=${v}`).join('  ')}`);
   console.log(`✓  Written to ${path.relative(ROOT, OUTPUT_PATH)}`);
   console.log(`\n✅ Meta Ads normalisation complete.\n`);
 }

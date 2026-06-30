@@ -35,10 +35,11 @@ const ROOT = path.resolve(__dirname, '..');
 
 loadEnv({ path: path.join(ROOT, '.env'), override: true });
 
-const GHL_PATH         = path.join(ROOT, 'data', 'live', 'active-clients.normalized.json');
-const META_PATH        = path.join(ROOT, 'data', 'live', 'meta-ads.normalized.json');
-const CLIENT_MAP_PATH  = path.join(ROOT, 'data', 'meta-client-map.json');
-const OUTPUT_PATH      = path.join(ROOT, 'data', 'live', 'client-intelligence.normalized.json');
+const GHL_PATH              = path.join(ROOT, 'data', 'live', 'active-clients.normalized.json');
+const META_PATH             = path.join(ROOT, 'data', 'live', 'meta-ads.normalized.json');
+const CLIENT_MAP_PATH       = path.join(ROOT, 'data', 'meta-client-map.json');
+const CLIENT_MAP_LOCAL_PATH = path.join(ROOT, 'data', 'meta-client-map.local.json');
+const OUTPUT_PATH           = path.join(ROOT, 'data', 'live', 'client-intelligence.normalized.json');
 
 const META_DATA_MODE = process.env.META_DATA_MODE || process.env.DATA_MODE || 'example';
 
@@ -68,40 +69,78 @@ function loadInputs() {
     console.log('   Run: npm run meta:normalize to add Meta data');
   }
 
+  // Prefer the gitignored local map (real client data) over the committed
+  // template (placeholder only). Real client names/IDs never live in the
+  // tracked data/meta-client-map.json file.
   let clientMap = [];
-  if (fs.existsSync(CLIENT_MAP_PATH)) {
+  const mapPath = fs.existsSync(CLIENT_MAP_LOCAL_PATH) ? CLIENT_MAP_LOCAL_PATH : CLIENT_MAP_PATH;
+  if (fs.existsSync(mapPath)) {
     try {
-      const raw = JSON.parse(fs.readFileSync(CLIENT_MAP_PATH, 'utf8'));
-      // Filter out placeholder entries
+      const raw = JSON.parse(fs.readFileSync(mapPath, 'utf8'));
+      // Filter out the template/placeholder entry
       clientMap = raw.filter(e =>
-        e.meta_ad_account_id &&
-        !e.meta_ad_account_id.includes('XXXXXXXXXX') &&
-        !e.meta_ad_account_id.includes('YYYYYYYYYY')
+        e.ghl_client_id &&
+        !e.ghl_client_id.includes('XXXXXXXXXX')
       );
-      console.log(`✓  Client map: ${clientMap.length} valid entr${clientMap.length === 1 ? 'y' : 'ies'} (of ${raw.length} total)`);
+      console.log(`✓  Client map: ${clientMap.length} valid entr${clientMap.length === 1 ? 'y' : 'ies'} (of ${raw.length} total) — ${path.relative(ROOT, mapPath)}`);
     } catch {
       console.warn(`   ⚠  Could not parse client map — join will use direct client_id match only`);
     }
   } else {
-    console.log(`   No client map at ${path.relative(ROOT, CLIENT_MAP_PATH)}`);
+    console.log(`   No client map at ${path.relative(ROOT, mapPath)}`);
   }
 
   return { ghl, meta, clientMap, metaNote };
 }
 
+// ── Channel info for a GHL client ─────────────────────────────────────────────
+//
+// Not every Scale client runs Meta — some are Google-only, some have page
+// access but no ad account. This reads data/meta-client-map.json to determine
+// whether Meta is actually required for a client before flagging it as missing.
+
+function getChannelInfo(client, clientMap) {
+  const mapEntry = clientMap.find(e => e.ghl_client_id === client.id);
+
+  if (!mapEntry) {
+    // No map entry — unknown channel mix. Treat as Meta-required (legacy
+    // default) so existing unmapped clients still surface for review.
+    return {
+      channels: ['meta'],
+      metaRequired: true,
+      mappingStatus: 'pending',
+      metaAdAccountId: null,
+      googleAdsCustomerId: null,
+      metaPageAccess: false,
+      mapEntry: null,
+    };
+  }
+
+  const channels = Array.isArray(mapEntry.channels) ? mapEntry.channels : [];
+  return {
+    channels,
+    metaRequired: channels.includes('meta'),
+    mappingStatus: mapEntry.mapping_status || 'pending',
+    metaAdAccountId: mapEntry.meta_ad_account_id || null,
+    googleAdsCustomerId: mapEntry.google_ads_customer_id || null,
+    metaPageAccess: !!mapEntry.meta_page_access,
+    mapEntry,
+  };
+}
+
 // ── Match Meta campaigns to a GHL client ─────────────────────────────────────
 
-function findCampaignsForClient(client, metaCampaigns, clientMap) {
+function findCampaignsForClient(client, metaCampaigns, channelInfo) {
   if (!metaCampaigns || metaCampaigns.length === 0) return [];
+  if (!channelInfo.metaRequired) return [];
 
   // Strategy 1: direct client_id match
   const directMatches = metaCampaigns.filter(c => c.client_id && c.client_id === client.id);
   if (directMatches.length > 0) return directMatches;
 
   // Strategy 2: lookup via client map (ghl_client_id → meta_ad_account_id)
-  const mapEntry = clientMap.find(e => e.ghl_client_id === client.id);
-  if (mapEntry) {
-    const mapMatches = metaCampaigns.filter(c => c.meta_ad_account_id === mapEntry.meta_ad_account_id);
+  if (channelInfo.metaAdAccountId) {
+    const mapMatches = metaCampaigns.filter(c => c.meta_ad_account_id === channelInfo.metaAdAccountId);
     if (mapMatches.length > 0) return mapMatches;
   }
 
@@ -142,8 +181,10 @@ function summariseCampaigns(campaigns) {
 // ── Aggregate risk flags from campaigns ───────────────────────────────────────
 
 function aggregateCampaignRiskFlags(campaigns) {
+  // risk_flag_details carries the full {code, severity, detail, recommended_action}
+  // objects; risk_flags is just lowercase string codes for badges/filtering.
   const allFlags = campaigns.flatMap(c =>
-    (c.risk_flags || []).map(f => ({ ...f, campaign_name: c.campaign_name }))
+    (c.risk_flag_details || []).map(f => ({ ...f, campaign_name: c.campaign_name }))
   );
 
   // Deduplicate by code — keep highest severity per code
@@ -266,7 +307,7 @@ function computeCombinedRiskLevel(deliveryFlags, campaignFlags) {
 
 // ── Recommended focus ─────────────────────────────────────────────────────────
 
-function recommendedFocus(client, deliveryFlags, campaignFlags, metaMatched) {
+function recommendedFocus(client, deliveryFlags, campaignFlags, metaMatched, channelInfo) {
   const criticalDelivery = deliveryFlags.filter(f => f.severity === 'critical');
   const criticalCampaign = campaignFlags.filter(f => f.severity === 'critical');
   const highDelivery     = deliveryFlags.filter(f => f.severity === 'high');
@@ -276,32 +317,60 @@ function recommendedFocus(client, deliveryFlags, campaignFlags, metaMatched) {
   if (criticalCampaign.length > 0) return `URGENT (campaign): ${criticalCampaign[0].detail}`;
   if (highDelivery.length > 0)     return `Action required: ${highDelivery[0].detail}`;
   if (highCampaign.length > 0)     return `Campaign action required: ${highCampaign[0].detail}`;
-  if (!metaMatched)                return 'Add Meta account to client map to enable campaign intelligence';
+  if (!metaMatched && channelInfo.metaRequired) {
+    if (channelInfo.mappingStatus === 'page_access_only') {
+      return 'Meta page access exists but no ad account found — confirm account access in Meta Business Manager';
+    }
+    if (channelInfo.mappingStatus === 'mapped' && channelInfo.metaAdAccountId) {
+      return `Ad account ${channelInfo.metaAdAccountId} is mapped but Meta returned no campaigns — check the account is active and fetched`;
+    }
+    return 'Add Meta ad account to client map to enable campaign intelligence';
+  }
   return 'Monitor — no immediate action required';
 }
 
 // ── Identify missing data ─────────────────────────────────────────────────────
 
-function identifyMissingData(client, metaMatched) {
+function identifyMissingData(client, metaMatched, channelInfo) {
   const missing = [];
   if (!client.mrr)          missing.push('mrr');
   if (!client.owner)        missing.push('owner');
   if (!client.launch_date)  missing.push('launch_date');
   if (!client.package)      missing.push('service_package');
-  if (!metaMatched)         missing.push('meta_campaign_data');
+  // Only flag missing Meta data when Meta is an actual channel for this client.
+  if (channelInfo.metaRequired && !metaMatched) missing.push('meta_campaign_data');
   return missing;
+}
+
+// ── Derive the Meta status flag for queues / dashboard ────────────────────────
+//
+// Distinct from mapping_status (stored verbatim from the client map): this is
+// the specific signal queues use to decide whether to raise an action item.
+//   null                      → no action needed (not_applicable, or mapped + matched)
+//   'meta_page_access_only'   → Meta channel confirmed, page access only, no ad account
+//   'missing_meta_ad_account' → Meta channel confirmed, no page access and no ad account
+//   'meta_account_no_campaigns' → ad account mapped, but Meta returned no campaigns for
+//                                  it (data-availability gap, not a mapping problem)
+
+function computeMetaStatusFlag(channelInfo, metaMatched) {
+  if (!channelInfo.metaRequired) return null;
+  if (metaMatched) return null;
+  if (channelInfo.mappingStatus === 'page_access_only') return 'meta_page_access_only';
+  if (channelInfo.mappingStatus === 'mapped' && channelInfo.metaAdAccountId) return 'meta_account_no_campaigns';
+  return 'missing_meta_ad_account';
 }
 
 // ── Build intelligence record for one client ──────────────────────────────────
 
-function buildIntelligenceRecord(client, matchedCampaigns, metaDataMode, hasMetaFile) {
+function buildIntelligenceRecord(client, matchedCampaigns, metaDataMode, hasMetaFile, channelInfo) {
   const metaMatched   = matchedCampaigns.length > 0;
   const campaignSummary = summariseCampaigns(matchedCampaigns);
   const campaignFlags   = aggregateCampaignRiskFlags(matchedCampaigns);
   const deliveryFlags   = deriveDeliveryRiskFlags(client);
   const combinedRisk    = computeCombinedRiskLevel(deliveryFlags, campaignFlags);
-  const missingData     = identifyMissingData(client, metaMatched);
-  const focus           = recommendedFocus(client, deliveryFlags, campaignFlags, metaMatched);
+  const missingData     = identifyMissingData(client, metaMatched, channelInfo);
+  const focus           = recommendedFocus(client, deliveryFlags, campaignFlags, metaMatched, channelInfo);
+  const metaStatusFlag  = computeMetaStatusFlag(channelInfo, metaMatched);
 
   return {
     client_id:           client.id,
@@ -318,8 +387,14 @@ function buildIntelligenceRecord(client, matchedCampaigns, metaDataMode, hasMeta
     days_since_contact:  client.days_since_contact,
     renewal_risk:        client.renewal_risk || null,
     last_contact:        client.last_contact || null,
+    channels:            channelInfo.channels,
+    meta_required:        channelInfo.metaRequired,
     meta_matched:        metaMatched,
-    meta_account_id:     metaMatched ? matchedCampaigns[0].meta_ad_account_id : null,
+    meta_mapping_status: channelInfo.mappingStatus,
+    meta_status_flag:    metaStatusFlag,
+    meta_account_id:     metaMatched ? matchedCampaigns[0].meta_ad_account_id : channelInfo.metaAdAccountId,
+    meta_page_access:    channelInfo.metaPageAccess,
+    google_ads_customer_id: channelInfo.googleAdsCustomerId,
     meta_data_mode:      metaDataMode,
     meta_data_available: hasMetaFile,
     campaigns:           matchedCampaigns.map(c => ({
@@ -357,17 +432,23 @@ function main() {
   const metaCampaigns = meta?.campaigns || [];
   const hasMetaFile   = !!meta;
 
-  let matched   = 0;
-  let unmatched = 0;
+  let matched        = 0;
+  let unmatched       = 0;
+  let metaRequiredCnt = 0;
+  let notApplicable   = 0;
 
   const intelligenceRecords = clients.map(client => {
-    const campaigns = findCampaignsForClient(client, metaCampaigns, clientMap);
-    if (campaigns.length > 0) {
-      matched++;
+    const channelInfo = getChannelInfo(client, clientMap);
+    const campaigns = findCampaignsForClient(client, metaCampaigns, channelInfo);
+
+    if (channelInfo.metaRequired) {
+      metaRequiredCnt++;
+      if (campaigns.length > 0) matched++; else unmatched++;
     } else {
-      unmatched++;
+      notApplicable++;
     }
-    return buildIntelligenceRecord(client, campaigns, META_DATA_MODE, hasMetaFile);
+
+    return buildIntelligenceRecord(client, campaigns, META_DATA_MODE, hasMetaFile, channelInfo);
   });
 
   // Risk summary
@@ -386,8 +467,10 @@ function main() {
       meta_data_mode:   META_DATA_MODE,
       meta_data_note:   metaNote,
       client_count:     clients.length,
+      meta_required:    metaRequiredCnt,
       meta_matched:     matched,
       meta_unmatched:   unmatched,
+      meta_not_applicable: notApplicable,
       risk_summary:     byCombinedRisk,
     },
     clients: intelligenceRecords,
@@ -396,8 +479,10 @@ function main() {
   fs.writeFileSync(OUTPUT_PATH, JSON.stringify(output, null, 2), 'utf8');
 
   console.log(`\n✓  Joined ${clients.length} client(s)`);
-  console.log(`   Meta matched:   ${matched}`);
-  console.log(`   Meta unmatched: ${unmatched}`);
+  console.log(`   Meta required:      ${metaRequiredCnt} (channels includes "meta")`);
+  console.log(`   Meta matched:       ${matched}`);
+  console.log(`   Meta unmatched:     ${unmatched}`);
+  console.log(`   Meta not applicable: ${notApplicable} (Google-only or no Meta channel)`);
   if (unmatched > 0 && hasMetaFile) {
     console.log(`   → Update data/meta-client-map.json to link unmatched clients`);
   }

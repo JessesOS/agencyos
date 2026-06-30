@@ -27,6 +27,7 @@ npm-debug.log*
 .idea/
 *.swp
 data/live/*.output.md
+data/live/*.output.json
 data/live/*.previous.md
 data/live/excluded-records.json
 data/live/ghl-pipeline.excluded.live.json
@@ -34,3 +35,19 @@ data/live/ghl-pipeline.excluded.live.json
 # Live generated UI — contains real client data, never commit
 app/generated/
 data/rendered/
+
+# Local client scope config — may contain real client names/IDs, never commit
+data/config/client-scope.local.json
+
+# Local Meta client map — may contain real client names/IDs, never commit
+data/meta-client-map.local.json
+
+# Local Claude config
+.claude/
+
+# Local client scope / private mappings
+data/config/*.local.json
+data/meta-client-map.local.json
+
+# Generated live outputs
+data/live/*.previous.md

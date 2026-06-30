@@ -281,6 +281,11 @@ function buildExecutiveSummary(normalized, briefingMd) {
     .back-link { display: inline-block; margin-bottom: 20px; font-size: 12px;
       color: var(--accent); text-decoration: none; }
     .back-link:hover { text-decoration: underline; }
+    .agencyos-nav { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+    .agencyos-nav a { font-size: 11px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; background: var(--surface2); border: 1px solid var(--border); }
+    .agencyos-nav a:hover { color: var(--text); border-color: var(--accent); }
+    .agencyos-nav a.current { color: var(--accent); border-color: var(--accent); background: rgba(124,106,247,0.12); }
+    .agencyos-live-tag { font-size: 11px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 18px; }
     .stat-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(180px,1fr)); gap: 12px; margin-bottom: 24px; }
     .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px; }
     .stat-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 4px; }
@@ -305,7 +310,16 @@ function buildExecutiveSummary(normalized, briefingMd) {
 </head>
 <body>
 
-  <a class="back-link" href="../index.html">← AgencyOS Command Center</a>
+  <nav class="agencyos-nav">
+    <a href="../demo.html">Home</a>
+    <a href="executive-summary.html" class="current">Executive</a>
+    <a href="live-client-command-center.html">Clients</a>
+    <a href="decision-queue.html">Decisions</a>
+    <a href="problem-queue.html">Problems</a>
+    <a href="live-briefing.html">Briefing</a>
+    <a href="../live-data-status.html">Data Status</a>
+  </nav>
+  <div class="agencyos-live-tag">⚡ Live local generated from read-only GHL/Meta data.</div>
 
   <h1>Executive Summary</h1>
   <p style="color:var(--muted);font-size:14px;margin-bottom:16px;">RT Digital — Active Client Portfolio</p>

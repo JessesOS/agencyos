@@ -37,6 +37,31 @@ AgencyOS fixes this by giving every part of the business a documented home, a cl
 
 ---
 
+## Evolution Path
+
+AgencyOS is built in layers. Each layer funds the next.
+
+```
+Briefing System       Observe, synthesise, flag
+      ↓
+Decision Queue        Prioritise, structure, recommend
+      ↓
+Problem-to-Action     Detect, propose, draft, queue for approval
+      ↓
+Human-approved        Write actions executed with full audit trail
+Writeback
+```
+
+Today AgencyOS is at the transition between Briefing and Decision. The intelligence join (Sprint 13) and decision queue (Sprint 14) complete the observation layer. The next layer is human-approved problem resolution — the system prepares a proposed action and waits for Jesse's go-ahead before executing it.
+
+**The next level is not autonomy. It is human-approved problem resolution.**
+
+Write actions will only be enabled after: the intelligence layer is stable, the approval model is explicit, the audit trail is active, and sandbox testing is complete. No shortcuts.
+
+See [docs/agencyos-manifesto.md](docs/agencyos-manifesto.md) and [docs/decision-impact-principle.md](docs/decision-impact-principle.md) for the full principles.
+
+---
+
 ## MVP Scope
 
 The MVP is designed to be useful within 24–36 hours and demo-ready for the agency owner.
@@ -109,12 +134,11 @@ agency-os/
 
 ## Getting Started
 
-1. Open `app/index.html` in a browser — the main command center
-2. Open `app/client-command-center.html` to see per-client deep dives
-3. Open `app/briefings.html` to see the client risk briefing viewer
-4. Read `docs/rt-digital-overview.md` to understand the business context
-5. Review `agents/` to understand the AI agent architecture
-6. Run the daily review workflow via `workflows/daily-agency-review.md`
+1. Open `app/demo.html` in a browser — the AgencyOS home / navigation foyer
+2. Run `npm run daily` to generate live pages from real GHL/Meta data
+3. Read `docs/rt-digital-overview.md` to understand the business context
+4. Review `agents/` to understand the AI agent architecture
+5. Read `docs/client-scope-modes.md` to scope live pages to a specific client subset
 
 **To generate a live briefing:**
 
@@ -124,6 +148,51 @@ npm run normalize          # normalize latest GHL export
 npm run briefing           # run Client Risk Agent (requires ANTHROPIC_API_KEY in .env)
 # output → data/live/client-risk-briefing.output.md
 ```
+
+---
+
+## Site Map
+
+Everything starts at **`app/demo.html`** — the home page links to every other page below.
+
+### Live — generated from real GHL/Meta data (`npm run daily`)
+
+| Page | Built by | For |
+|---|---|---|
+| `app/generated/executive-summary.html` | `npm run build:exec-summary` | Leadership, partner/investor reviews |
+| `app/generated/live-client-command-center.html` | `npm run build:live-ui` | Daily client review (Jesse, account owners) |
+| `app/generated/decision-queue.html` | `npm run decisions:build` | Daily "what needs to change today" |
+| `app/generated/problem-queue.html` | `npm run problems:build` | Approve/reject drafted client outreach |
+| `app/generated/live-briefing.html` | `npm run briefing` | Deep-read risk analysis before client calls |
+
+All five pages are read-only renders of normalized GHL/Meta data. None of them write back to GHL, write back to Meta, or send a message — they only draft and recommend.
+
+### Static — fixed concept/reference pages
+
+| Page | Purpose |
+|---|---|
+| `app/index.html` | Original command-center concept/design reference |
+| `app/client-command-center.html` | Original per-client deep-dive concept/design reference |
+| `app/briefings.html` | Original briefing-viewer concept/design reference |
+| `app/live-data-status.html` | Explains data source health and readiness checks |
+
+Each static page carries a banner linking to its live, generated counterpart.
+
+### Docs
+
+| Doc | Purpose |
+|---|---|
+| `docs/agencyos-manifesto.md` | Core principles and the briefing → action evolution path |
+| `docs/decision-impact-loop.md` | Logic behind the Decision Queue |
+| `docs/problem-to-action-loop.md` | Detection + human-approval model behind the Problem Queue |
+| `docs/client-scope-modes.md` | `active_pipeline` / `scale_clients` / `demo` scope modes |
+| `docs/active-client-pipeline-only-rule.md` | Why only the Active Clients Pipeline is shown |
+| `docs/meta-readonly-architecture.md` | Meta fetch/normalize/join architecture, GET-only |
+| `docs/client-intelligence-join.md` | How GHL and Meta data are joined, channel-aware Meta matching |
+| `docs/agencyos-audit-brief.md` | What AgencyOS is/isn't, evaluation criteria |
+| `docs/rich-demo-narrative.md` | Demo walkthrough script for Rich |
+
+**Meta coverage is channel-aware.** Not every Scale client runs Meta — some are Google Ads only, some have page access but no ad account. `data/meta-client-map.local.json` (gitignored) declares each client's actual channels (`meta`, `google`, or both). Google-only Scale clients are never treated as a "missing Meta mapping" problem — see [docs/client-intelligence-join.md](docs/client-intelligence-join.md).
 
 ---
 
@@ -561,6 +630,90 @@ cat data/live/meta-ads.normalized.json | head -60
 ```bash
 npm run intelligence:build   # join GHL + Meta, write client-intelligence.normalized.json
 npm run daily                # runs all 8 steps including Meta normalize + intelligence join
+```
+
+---
+
+### Sprint 14 — Decision Impact Loop (Completed)
+
+**Theme:** Turn client intelligence into a daily decision queue — specific, prioritised, actionable items that tell Jesse and the team exactly what to decide or do each morning.
+
+**What was built:**
+
+- `scripts/build-decision-queue.js` — reads `client-intelligence.normalized.json` (or fallback to `active-clients.normalized.json`) + `client-risk-briefing.output.md`; derives 10 decision types from delivery risk flags, campaign risk flags, and data quality gaps; writes `data/live/decision-queue.output.json` and `app/generated/decision-queue.html`
+- `scripts/run-daily-agencyos.js` — expanded from 8 to 9 steps; Step 7 (decision queue build) inserted after briefing and before live UI; decision queue page added to auto-open set
+- `package.json` — `decisions:build` command added
+- `app/demo.html` — Decision Queue card added (Sprint 14 badge, red accent)
+- `docs/decision-impact-loop.md` — full documentation: decision types, schema, priority calibration, safety model, what changes as data improves, current output
+- `docs/rich-demo-narrative.md` — new section 7: "What decision does this change tomorrow morning?" — traces the direct effect of each data action on the next day's queue
+
+**Decision types detected:**
+
+| Type | Priority |
+|---|---|
+| `urgent_client_risk` | Urgent |
+| `combined_delivery_campaign_risk` | High |
+| `no_recent_contact_live_client` | High/Medium |
+| `no_recent_contact_active_build` | High/Medium |
+| `high_value_low_confidence` | High |
+| `missing_mrr` | High/Medium |
+| `missing_service_package` | Medium |
+| `missing_go_live_date` | Medium |
+| `missing_meta_mapping` | Medium |
+| `no_meta_mappings_configured` | Medium |
+
+**Current state (2026-06-30):**
+- 9 decision items generated from 3 live GHL clients
+- 0 urgent, 1 high (Ben Baker — 27 days no contact in building stage), 8 medium
+- Main gaps: all 3 clients missing Meta account mapping; Ben Baker missing MRR
+
+**Commands:**
+```bash
+npm run decisions:build   # build decision queue from current intelligence data
+npm run daily             # full 9-step run — includes decision queue automatically
+```
+
+---
+
+### Sprint 15 — First Problem-to-Action Loop: Stale Client Contact Recovery (Completed)
+
+**Theme:** The first bounded problem-solving loop. Detects live clients with stale contact, gathers evidence, proposes a recovery action, and drafts an internal task and client message — all queued for human approval. Nothing sent or created automatically.
+
+**What was built:**
+
+- `scripts/build-problem-queue.js` — reads `client-intelligence.normalized.json` (or fallback to `active-clients.normalized.json`); detects clients in `live` or `recently_launched` stage with 14+ days no contact; builds evidence record per client; generates draft internal task and draft client check-in message; writes `data/live/problem-queue.output.json` and `app/generated/problem-queue.html`
+- `scripts/run-daily-agencyos.js` — expanded from 9 to 10 steps; Step 8 (problem queue build) inserted after decision queue; problem queue page added to auto-open set
+- `package.json` — `problems:build` command added
+- `app/demo.html` — Problem Queue card added (Sprint 15 badge, purple accent)
+- `docs/problem-to-action-loop.md` — full documentation: why this exists, detection criteria, what is produced per problem, what is not automated, draft-only approval model, how future writeback could work safely
+- `agents/stale-client-contact-agent.md` — full agent spec: role, data access, detection criteria, output structure, draft task rules, draft message rules, guardrails, approval rules, future extensions
+
+**Problem type: `stale_contact_14_days`**
+
+| Criterion | Value |
+|---|---|
+| Target stages | `live`, `recently_launched` |
+| Threshold | 14+ days since last contact |
+| Priority | Medium (14–29d) → High (30–44d) → Urgent (45d+) |
+| Output | Draft task + draft message, pending human review |
+
+**Current state (2026-06-30):**
+- 1 problem detected: Troy Rudoll / Patriot Homes — live, 28 days silent, medium priority
+- Draft task: "Follow up with Patriot Homes — 28 days since last contact"
+- Draft message: personal check-in ready for Jesse to edit and send from GHL
+- Ben Baker and Bruce Chaplin not flagged — they are in building/onboarding stages, not live
+
+**Safety model:**
+- No GHL writeback of any kind
+- No messages sent automatically
+- No tasks created automatically
+- `human_approval_required: true` on every item, every run
+- All output files are gitignored
+
+**Commands:**
+```bash
+npm run problems:build   # run problem queue independently
+npm run daily            # full 10-step run — includes problem queue automatically
 ```
 
 ---

@@ -456,6 +456,14 @@ There is currently no automated retention policy. Live files on disk persist unt
 - [ ] Is there a rate-limit and circuit-breaker plan for any future GHL write integration?
 - [ ] Will a structured audit log be active before Level 4 is enabled?
 
+### System Maturity and Problem-Solving Readiness
+
+- [ ] Does the system clearly distinguish between briefing, decisioning, and action? Are these three layers kept separate in the architecture — or is there coupling that would make them hard to audit independently?
+- [ ] Are proposed actions separated from executed actions? A draft message and a sent message must be treated as fundamentally different states. Is that distinction enforced in the data model, not just in documentation?
+- [ ] Are approval gates explicit? Is there a formal "approved by [user] at [timestamp]" record before any action is taken — or does the system rely on implicit human review without a confirmation step?
+- [ ] Is every action traceable to evidence? Before the first write action is implemented, confirm that the system can answer: "Why did this action occur?" with a specific pointer to the data that triggered it.
+- [ ] Are problem types bounded and tested before expansion? The first write action should cover exactly one problem type, proven end-to-end in a sandbox, before a second type is added. Is there a review gate between each problem type expansion?
+
 ---
 
 ## 8. Go / No-Go Criteria

@@ -106,7 +106,27 @@ const BASE_CSS = `
   .back-link { display: inline-block; margin-bottom: 20px; font-size: 12px;
     color: var(--accent); text-decoration: none; }
   .back-link:hover { text-decoration: underline; }
+
+  .agencyos-nav { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+  .agencyos-nav a { font-size: 11px; font-weight: 600; color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 6px; background: var(--surface2); border: 1px solid var(--border); }
+  .agencyos-nav a:hover { color: var(--text); border-color: var(--accent); }
+  .agencyos-nav a.current { color: var(--accent); border-color: var(--accent); background: rgba(124,106,247,0.12); }
+  .agencyos-live-tag { font-size: 11px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 18px; }
 `;
+
+const AGENCYOS_NAV = (current) => {
+  const items = [
+    { key: 'home',     label: 'Home',      href: '../demo.html' },
+    { key: 'exec',      label: 'Executive', href: 'executive-summary.html' },
+    { key: 'clients',   label: 'Clients',   href: 'live-client-command-center.html' },
+    { key: 'decisions', label: 'Decisions', href: 'decision-queue.html' },
+    { key: 'problems',  label: 'Problems',  href: 'problem-queue.html' },
+    { key: 'briefing',  label: 'Briefing',  href: 'live-briefing.html' },
+    { key: 'data',      label: 'Data Status', href: '../live-data-status.html' },
+  ];
+  const links = items.map(i => `<a href="${i.href}"${i.key === current ? ' class="current"' : ''}>${i.label}</a>`).join('\n      ');
+  return `<nav class="agencyos-nav">\n      ${links}\n    </nav>\n    <div class="agencyos-live-tag">⚡ Live local generated from read-only GHL/Meta data.</div>`;
+};
 
 // ── Minimal Markdown → HTML converter ────────────────────────────────────────
 // Handles the output format produced by the Client Risk Agent.
@@ -263,7 +283,7 @@ function buildBriefingPage(normalized, briefingMd, generatedAt) {
 </head>
 <body>
 
-  <a class="back-link" href="../briefings.html">← Back to Briefings (demo)</a>
+  ${AGENCYOS_NAV('briefing')}
 
   <div class="page-header">
     <h1>Live Client Risk Briefing</h1>
@@ -363,10 +383,22 @@ function buildClientDashboard(normalized, generatedAt, intelligenceMap) {
       : '<span style="color:var(--muted);">unassigned</span>';
     const companyLine = c.company ? `<div style="font-size:11px;color:var(--muted);margin-top:1px;">${esc(c.company)}</div>` : '';
 
-    // Meta / campaign section — from intelligence record if available, else legacy meta_status
+    // Channel coverage badge — Meta / Google / Both / None, from client map channels.
+    let channelBadge = '';
+    if (intel) {
+      const channels = intel.channels || [];
+      const label = channels.length === 0
+        ? 'No paid channel'
+        : channels.map(c => c === 'meta' ? 'Meta' : c === 'google' ? 'Google' : c).join(' + ');
+      channelBadge = `<div style="margin-top:6px;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;">Channel: ${esc(label)}</div>`;
+    }
+
+    // Meta / campaign section — channel-aware. Only treats Meta as missing when
+    // the client's channel mapping actually includes "meta"; Google-only or
+    // no-channel clients get a neutral note instead of a warning.
     let metaSection = '';
     if (intel) {
-      if (intel.meta_matched && intel.campaign_summary) {
+      if (intel.meta_required && intel.meta_matched && intel.campaign_summary) {
         const s = intel.campaign_summary;
         const modeNote = intel.meta_data_mode !== 'live'
           ? `<span style="font-size:10px;color:var(--muted);"> (${esc(intel.meta_data_mode)} data)</span>`
@@ -378,7 +410,7 @@ function buildClientDashboard(normalized, generatedAt, intelligenceMap) {
         metaSection = `
         <div style="margin-top:8px;padding:8px 10px;background:rgba(96,165,250,0.05);border:1px solid rgba(96,165,250,0.15);border-radius:6px;font-size:12px;">
           <div style="margin-bottom:4px;">
-            <span style="color:var(--blue);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.05em;">Meta Ads</span>${modeNote}
+            <span style="color:var(--blue);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.05em;">Meta Ads — mapped</span>${modeNote}
             <span style="float:right;font-size:10px;font-weight:700;color:${riskColour(s.overall_performance)};text-transform:uppercase;">${s.overall_performance}</span>
           </div>
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
@@ -389,10 +421,20 @@ function buildClientDashboard(normalized, generatedAt, intelligenceMap) {
           </div>
           ${flagHtml}
         </div>`;
+      } else if (!intel.meta_required) {
+        // Meta isn't part of this client's channel mix — neutral note, no warning.
+        const why = (intel.channels || []).includes('google')
+          ? 'Google Ads only'
+          : 'No Meta channel for this client';
+        metaSection = `<div style="margin-top:8px;font-size:11px;color:var(--muted);">Meta: not applicable — ${esc(why)}</div>`;
+      } else if (intel.meta_status_flag === 'meta_page_access_only') {
+        metaSection = `<div style="margin-top:8px;font-size:11px;color:var(--yellow);">Meta: page access only — no ad account confirmed</div>`;
+      } else if (intel.meta_status_flag === 'meta_account_no_campaigns') {
+        metaSection = `<div style="margin-top:8px;font-size:11px;color:var(--muted);">Meta: ad account mapped (${esc(intel.meta_account_id || '')}) — no campaigns returned</div>`;
       } else {
-        const reason = intel.meta_data_available ? 'No matching campaign found — update meta-client-map.json' : 'Meta normalize not run';
-        metaSection = `<div style="margin-top:8px;font-size:11px;color:var(--muted);">Meta Ads: not matched — ${esc(reason)}</div>`;
+        metaSection = `<div style="margin-top:8px;font-size:11px;color:var(--orange);">Meta: missing ad account — update meta-client-map.json</div>`;
       }
+      metaSection += channelBadge;
       // Combined risk badge
       if (combinedRisk) {
         metaSection += `<div style="margin-top:6px;font-size:11px;">
@@ -457,7 +499,7 @@ function buildClientDashboard(normalized, generatedAt, intelligenceMap) {
 </head>
 <body>
 
-  <a class="back-link" href="../client-command-center.html">← Back to Client Command Center (demo)</a>
+  ${AGENCYOS_NAV('clients')}
 
   <div class="page-header">
     <h1>Live Client Command Center</h1>
@@ -552,8 +594,9 @@ function main() {
     const intel = JSON.parse(fs.readFileSync(INTELLIGENCE_PATH, 'utf8'));
     intelligenceMap = new Map((intel.clients || []).map(c => [c.client_id, c]));
     const matched = intel._meta?.meta_matched || 0;
+    const required = intel._meta?.meta_required || 0;
     const metaMode = intel._meta?.meta_data_mode || 'unknown';
-    console.log(`✓  Loaded client intelligence  (${intel.clients?.length || 0} records, Meta mode: ${metaMode}, ${matched} matched)`);
+    console.log(`✓  Loaded client intelligence  (${intel.clients?.length || 0} records, Meta mode: ${metaMode}, ${matched}/${required} Meta-channel clients matched)`);
   } else {
     console.log(`   No intelligence file found — dashboard will show GHL data only`);
     console.log(`   Run: npm run meta:normalize && npm run intelligence:build`);

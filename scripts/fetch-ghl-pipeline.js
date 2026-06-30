@@ -44,7 +44,7 @@ const DRY_RUN = process.argv.includes('--dry-run');
 
 const OUTPUT_PATH    = path.join(ROOT, 'data', 'live', 'ghl-pipeline.raw.live.json');
 const EXCLUDED_PATH  = path.join(ROOT, 'data', 'live', 'ghl-pipeline.excluded.live.json');
-const MAX_OPPORTUNITIES = 500;    // safety cap — prevents runaway pagination
+const MAX_OPPORTUNITIES = parseInt(process.env.GHL_MAX_OPPORTUNITIES || '2000', 10);
 const PAGE_LIMIT = 100;           // GHL max per page
 
 // ── Validation ────────────────────────────────────────────────────────────────
@@ -146,18 +146,28 @@ async function fetchAllOpportunities(locationId, stageLookup) {
   const allOpps = [];
   let startAfterId = null;
   let page = 1;
+  let hitCap = false;
 
-  // NOTE: /opportunities/search does not accept pipelineId as a query param —
-  // the endpoint rejects it with a 422. We fetch all open opportunities and
-  // filter locally using pipelineStageId → stageLookup → pipelineId.
-  console.log('   Fetching all open opportunities (paginated)...');
+  const activePipelineId = process.env.GHL_ACTIVE_PIPELINE_ID;
+  const usePipelineFilter = activePipelineId && !activePipelineId.includes('your_');
+
+  // NOTE: pipeline_id (snake_case) is accepted by /opportunities/search and
+  // correctly filters to that pipeline only. pipelineId (camelCase) returns 422.
+  // When pipeline_id is set, GHL returns all statuses (open, won, lost) for that
+  // pipeline — we do NOT add a status filter, since active clients commonly have
+  // status:'won' after converting from the sales pipeline.
+  if (usePipelineFilter) {
+    console.log(`   Fetching active pipeline directly (pipeline_id=${activePipelineId})...`);
+  } else {
+    console.log(`   Fetching all opportunities (paginated, cap: ${MAX_OPPORTUNITIES})...`);
+  }
 
   while (true) {
     const params = {
       location_id: locationId,
       limit: PAGE_LIMIT,
-      status: 'open',
     };
+    if (usePipelineFilter) params.pipeline_id = activePipelineId;
     if (startAfterId) params.startAfterId = startAfterId;
 
     let data;
@@ -186,8 +196,9 @@ async function fetchAllOpportunities(locationId, stageLookup) {
 
     // Safety cap
     if (allOpps.length >= MAX_OPPORTUNITIES) {
+      hitCap = true;
       console.warn(`⚠️  Reached safety cap of ${MAX_OPPORTUNITIES} opportunities. Stopping pagination.`);
-      console.warn('   If you have more active clients than this, increase MAX_OPPORTUNITIES in the script.');
+      console.warn(`   To fetch more, set GHL_MAX_OPPORTUNITIES=5000 in .env and rerun.`);
       break;
     }
 
@@ -197,6 +208,9 @@ async function fetchAllOpportunities(locationId, stageLookup) {
     startAfterId = meta.startAfterId;
     page++;
   }
+
+  console.log(`   Pages fetched:  ${page}`);
+  console.log(`   Total fetched:  ${allOpps.length} opportunities${hitCap ? ' (cap reached)' : ''}`);
 
   return allOpps;
 }
@@ -345,6 +359,8 @@ async function main() {
   if (excluded.filter(e => e.review_required).length > 0) {
     console.log(`   Quarantine:         ${excluded.filter(e => e.review_required).length} (unresolved stage — review needed)`);
   }
+  const uniqueContacts = new Set(included.map(o => o.contactId || o.id)).size;
+  console.log(`   Unique clients:     ${uniqueContacts}`);
 
   // Write
   writeOutput(locationId, pipelines, included, excluded, activePipelineId);

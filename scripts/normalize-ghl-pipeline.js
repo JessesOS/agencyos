@@ -70,6 +70,74 @@ if (!VALID_MODES.includes(DATA_MODE)) {
   process.exit(1);
 }
 
+// ── Client scope ──────────────────────────────────────────────────────────────
+// AGENCYOS_CLIENT_SCOPE controls which subset of normalized clients is kept.
+// active_pipeline  (default) — all clients in the active pipeline
+// scale_clients               — only clients with a Scale-tier package
+// demo                        — same as scale_clients, tagged for demo use
+//
+// Manual include/exclude lists can be provided in data/config/client-scope.local.json
+// (gitignored). The example schema is at data/config/client-scope.example.json.
+
+const CLIENT_SCOPE = process.env.AGENCYOS_CLIENT_SCOPE || 'active_pipeline';
+const VALID_SCOPES = ['active_pipeline', 'scale_clients', 'demo'];
+if (!VALID_SCOPES.includes(CLIENT_SCOPE)) {
+  console.warn(`\n⚠️  AGENCYOS_CLIENT_SCOPE="${CLIENT_SCOPE}" is not recognised — falling back to active_pipeline.`);
+}
+
+const SCOPE_CONFIG_LOCAL   = path.join(ROOT, 'data', 'config', 'client-scope.local.json');
+const SCOPE_CONFIG_EXAMPLE = path.join(ROOT, 'data', 'config', 'client-scope.example.json');
+
+function loadScopeConfig() {
+  const p = fs.existsSync(SCOPE_CONFIG_LOCAL)   ? SCOPE_CONFIG_LOCAL
+           : fs.existsSync(SCOPE_CONFIG_EXAMPLE) ? SCOPE_CONFIG_EXAMPLE
+           : null;
+  if (!p) return null;
+  try {
+    return JSON.parse(fs.readFileSync(p, 'utf8'));
+  } catch {
+    console.warn(`⚠️  Could not parse scope config at ${path.relative(ROOT, p)} — ignoring.`);
+    return null;
+  }
+}
+
+function applyScopeFilter(clients, scope, scopeConfig) {
+  if (!VALID_SCOPES.includes(scope) || scope === 'active_pipeline') {
+    return { included: clients, excluded: [], scope_applied: false };
+  }
+
+  const includeNames = (scopeConfig?.include_client_names || []).map(n => n.toLowerCase());
+  const includeIds   = new Set(scopeConfig?.include_ghl_client_ids || []);
+
+  const included = [];
+  const excluded = [];
+
+  for (const client of clients) {
+    // Manual include list takes precedence
+    if (includeIds.has(client.id)) {
+      included.push({ ...client, _scope_reason: 'manual_id_include' });
+      continue;
+    }
+    if (includeNames.length > 0 && includeNames.includes((client.name || '').toLowerCase())) {
+      included.push({ ...client, _scope_reason: 'manual_name_include' });
+      continue;
+    }
+
+    // Package-based: Scale tier
+    if (scope === 'scale_clients' || scope === 'demo') {
+      const pkg = (client.package || '').toLowerCase();
+      if (pkg.includes('scale')) {
+        included.push({ ...client, _scope_reason: 'scale_package' });
+        continue;
+      }
+    }
+
+    excluded.push({ name: client.name, package: client.package || null, reason: 'not_in_scope' });
+  }
+
+  return { included, excluded, scope_applied: true };
+}
+
 // Parse --input flag
 const inputFlagIndex = process.argv.indexOf('--input');
 const customInput = inputFlagIndex !== -1 ? process.argv[inputFlagIndex + 1] : null;
@@ -291,22 +359,10 @@ function applyPipelineFilter(opportunities, activePipelineId, sourcePipelineId) 
       continue;
     }
 
-    // Closed status check
-    if (status === 'won' || status === 'lost') {
-      excluded.push({
-        source_id: opp.id,
-        name: opp.name,
-        exclusion_reason: 'closed_status',
-        exclusion_detail: `Status is '${opp.status}' — not an open active engagement`,
-        pipeline_id: pipelineId,
-        status: opp.status,
-        stage_name: opp.stage_name,
-        monetary_value: opp.monetary_value,
-        review_required: false,
-        excluded_at: excludedAt,
-      });
-      continue;
-    }
+    // NOTE: Do NOT exclude by status:'won' or status:'lost' here.
+    // In GHL, active clients in the Active Clients Pipeline commonly have
+    // status:'won' because they converted from the sales pipeline. The stage
+    // (Cancelled, Churned) is the correct exclusion signal, not the status.
 
     // Pipeline filter — only applies when activePipelineId is set
     if (activePipelineId) {
@@ -803,6 +859,27 @@ function main() {
     console.log(`✓  Normalized ${normalized.length} records from GHL export`);
   }
 
+  // Apply client scope filter (post-normalization)
+  const scopeConfig = loadScopeConfig();
+  const preScopeCount = normalized.length;
+  const { included: scopedClients, excluded: scopeExcluded, scope_applied } = applyScopeFilter(normalized, CLIENT_SCOPE, scopeConfig);
+
+  console.log(`\n   Client scope:     ${CLIENT_SCOPE}`);
+  console.log(`   Before scope:     ${preScopeCount} client(s)`);
+  if (scope_applied) {
+    normalized = scopedClients;
+    console.log(`   After scope:      ${normalized.length} client(s) included`);
+    if (scopeExcluded.length > 0) {
+      console.log(`   Scope excluded:   ${scopeExcluded.map(c => `${c.name} (${c.package || 'no package'})`).join(', ')}`);
+    }
+    if (scopeConfig) {
+      const source = fs.existsSync(SCOPE_CONFIG_LOCAL) ? 'client-scope.local.json' : 'client-scope.example.json';
+      console.log(`   Scope config:     ${source}`);
+    }
+  } else {
+    console.log(`   After scope:      ${normalized.length} client(s) (no filter applied)`);
+  }
+
   // Build output envelope
   // Read excluded count from file if it was written this run (live mode only)
   let excludedCount = 0;
@@ -817,9 +894,12 @@ function main() {
 
   const output = {
     _meta: {
-      schema_version: '1.0',
+      schema_version: '1.1',
       normalized_at: new Date().toISOString(),
       data_mode: DATA_MODE,
+      client_scope: CLIENT_SCOPE,
+      scope_total_before: preScopeCount,
+      scope_total_after: normalized.length,
       record_count: normalized.length,
       excluded_count: excludedCount,
       quarantine_count: quarantineCount,

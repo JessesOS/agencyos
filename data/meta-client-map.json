@@ -1,11 +1,14 @@
 [
   {
-    "_note": "Replace act_XXXXXXXXXX values with real Meta ad account IDs. These IDs are not secrets — they are account identifiers only. Do not store access tokens here.",
-    "meta_ad_account_id": "act_XXXXXXXXXX",
-    "ghl_client_id": "cli_ghl_XXXXXXXXXX",
+    "_note": "Channel-aware client map TEMPLATE. Not every Scale client runs Meta — some are Google-only, some have page access but no ad account. meta_ad_account_id / google_ads_customer_id are account identifiers, not secrets. Do not store access tokens here. Real client entries belong in data/meta-client-map.local.json (gitignored) — do not add real client names or IDs to this file.",
     "client_name": "Your Client Name Here",
-    "target_cpl": 50,
-    "monthly_budget": 1500,
-    "notes": "Update with real values for each active client"
+    "ghl_client_id": "cli_ghl_XXXXXXXXXX",
+    "service_package": "TAI - Scale",
+    "channels": ["meta"],
+    "meta_ad_account_id": "act_XXXXXXXXXX",
+    "google_ads_customer_id": null,
+    "meta_page_access": false,
+    "mapping_status": "pending",
+    "notes": "Template entry — not a real client. Copy this shape into data/meta-client-map.local.json for real clients."
   }
 ]

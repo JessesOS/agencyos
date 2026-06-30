@@ -99,7 +99,91 @@ These are deliberate limits, not gaps. The system is built in sequence.
 
 ---
 
-## 7. Suggested 2-Minute Spoken Walkthrough
+## 7. What Decision Does This Change Tomorrow Morning?
+
+This section explains the most important question for any new sprint feature: if I run `npm run daily` tomorrow after making a data change, what specific decision in the decision queue disappears or changes?
+
+This is the measure of whether an action actually improved the system's ability to help.
+
+---
+
+### If you add Meta account IDs to `data/meta-client-map.json`
+
+**Before:** Each live client has a `missing_meta_mapping` decision item flagged as medium priority. The portfolio-level `no_meta_mappings_configured` item also appears.
+
+**After running `npm run intelligence:build`:** Those items disappear for any client whose account ID is now mapped. If all clients are mapped, the portfolio item disappears entirely. New campaign risk decisions may appear — e.g. `combined_delivery_campaign_risk` if a client has a real CPL problem.
+
+**Net change to tomorrow's queue:** 1–3 items removed, potentially 1–2 new and more specific items added. The queue gets shorter but more actionable.
+
+---
+
+### If you set MRR for Ben Baker in GHL
+
+**Before:** Ben Baker has a `missing_mrr` decision item (medium priority). His client record is weighted as revenue-unknown, so the system can't assess how high-priority he actually is.
+
+**After running `npm run ghl:fetch && npm run intelligence:build && npm run decisions:build`:** The `missing_mrr` item for Ben Baker disappears. If his MRR is ≥ $1,500 and his confidence is still medium or low, a `high_value_low_confidence` item may appear in its place — which is more accurate and more useful.
+
+**Net change:** 1 medium item removed, possibly replaced with 1 high item if the MRR value warrants it. A better-calibrated queue.
+
+---
+
+### If you set a go-live date for Bruce Chaplin in GHL
+
+**Before:** Bruce has a `missing_go_live_date` decision item. He's in onboarding and there's no target date, so the system can't flag if the build is running late.
+
+**After:** The `missing_go_live_date` item disappears. Future sprints can now add overdue-build detection against this date.
+
+**Net change:** 1 medium item removed. No new items — this is a pure data quality improvement.
+
+---
+
+### If you contact Troy Rudoll today
+
+**Before:** Troy has a `no_recent_contact_live_client` decision item (medium priority, 28 days no contact).
+
+**After you update the contact date in GHL and re-run the pipeline:** The item disappears. If contact frequency stays above 21 days, it won't reappear. If it crosses 30 days again, it comes back as high priority.
+
+**Net change:** 1 medium item removed. The queue reflects the actual situation in real time.
+
+---
+
+### The principle
+
+Every data quality fix and every client action has a direct, traceable effect on the next day's decision queue. The queue is not a static report — it's a live signal that changes every time you run `npm run daily`. The right question after any action is: *"Did the queue get shorter, or did it get more specific?"* Either is progress.
+
+---
+
+## 8. What AgencyOS Does Next
+
+Today AgencyOS briefs and prioritises.
+
+Every morning it connects to GHL, pulls the active client pipeline, joins it with campaign performance data, runs an AI risk analysis, and produces three outputs: a briefing, a decision queue, and a dashboard. A human reads those outputs and decides what to do.
+
+That is valuable. It is not where this ends.
+
+**Next: human-approved recovery actions for specific client problems.**
+
+The decision queue already identifies the problem and recommends a next action. The next step is for the system to go one further — to prepare that action for execution, not just describe it.
+
+For example:
+
+> Ben Baker hasn't been contacted in 27 days. He's in the building stage. The system knows his service package, his go-live date, what stage the build is at, and the last notes from GHL.
+>
+> Instead of flagging "reach out within 48 hours," the next version drafts the message: "Hi Ben — just checking in on the AT build. We're on track for your [date] go-live. Anything you need from your side to keep us moving?"
+>
+> Jesse reads it, edits the one thing that needs editing, and approves it in one click. The system queues it. It gets sent from GHL.
+
+That is not autonomous. Jesse still reads every message before it goes. The system cannot send without approval. But the drafting, the evidence-gathering, the GHL lookup — the system handles all of that. Jesse makes the judgment call; the system does the preparation work.
+
+This is what the Problem-to-Action Principle means in practice: turn detected risks into specific, human-approved recovery proposals. Not dashboards. Not recommendations. Proposals.
+
+**The next version of AgencyOS does not just tell you what is wrong. It prepares the response and waits for your go-ahead.**
+
+The architecture that makes this possible — the intelligence join, the decision queue, the structured risk flags per client — is already built. The next layer is write actions behind approval gates.
+
+---
+
+## 9. Suggested 2-Minute Spoken Walkthrough
 
 *Say this while navigating the pages listed. Keep it conversational. Don't read it verbatim.*
 

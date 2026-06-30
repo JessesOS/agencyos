@@ -110,11 +110,21 @@ function checkEnvVars() {
 
 // ── Date range helpers ────────────────────────────────────────────────────────
 
-function getMtdDateRange() {
-  const now = new Date();
-  const start = new Date(now.getFullYear(), now.getMonth(), 1);
+function getDateRange() {
   const fmt = d => d.toISOString().slice(0, 10);
-  return { start: fmt(start), end: fmt(now) };
+  const since = process.env.META_SINCE;
+  const until = process.env.META_UNTIL;
+
+  if (since && until) {
+    return { start: since, end: until, mode: 'explicit (META_SINCE / META_UNTIL)' };
+  }
+
+  const lookback = parseInt(process.env.META_LOOKBACK_DAYS || '30', 10);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const startDate = new Date(today);
+  startDate.setDate(today.getDate() - lookback);
+  return { start: fmt(startDate), end: fmt(today), mode: `last ${lookback} days (META_LOOKBACK_DAYS)` };
 }
 
 // ── API fetch helpers ─────────────────────────────────────────────────────────
@@ -255,9 +265,10 @@ async function main() {
   console.log('\n📥 AgencyOS — Meta Ads Live Fetch');
 
   const { token, accountIds } = checkEnvVars();
-  const dateRange = getMtdDateRange();
+  const dateRange = getDateRange();
 
-  console.log(`\n   Date range: ${dateRange.start} to ${dateRange.end} (month-to-date)`);
+  console.log(`\n   Date range: ${dateRange.start} to ${dateRange.end}`);
+  console.log(`   Range mode: ${dateRange.mode}`);
   console.log(`   Accounts:   ${accountIds.length} to fetch`);
 
   const accounts = [];
