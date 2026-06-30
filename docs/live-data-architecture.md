@@ -183,17 +183,40 @@ Key principles:
 
 ## How Dashboards Consume Normalized Data
 
-The HTML dashboards currently use inline mock data. In Phase 2, they will load from `data/live/active-clients.normalized.json` via a fetch call.
+AgencyOS uses two distinct UI layers:
 
-Pattern (to be implemented):
-```javascript
-// In app/index.html or app/client-command-center.html
-const response = await fetch('../data/live/active-clients.normalized.json');
-const clients = await response.json();
-// Render using existing dashboard logic
+### Static demo pages (committed to git)
+
+`app/index.html`, `app/briefings.html`, `app/client-command-center.html` — these always show example/mock data. They are committed to git, safe to share, and used for demos. They never contain real client names or data.
+
+### Live local generated pages (gitignored)
+
+`app/generated/live-briefing.html` and `app/generated/live-client-command-center.html` are produced by `scripts/build-live-dashboard.js`. These read `data/live/active-clients.normalized.json` and `data/live/client-risk-briefing.output.md` at build time and embed the real client data inline in HTML.
+
+**Why generate HTML rather than fetch JSON in the browser:**
+
+- Fetching local JSON from `file://` is blocked by the browser's same-origin policy
+- Generating self-contained HTML avoids any server requirement — just `open` the file
+- The generated files are in `app/generated/` which is gitignored
+- Real client data never touches the committed codebase
+
+**Generate the live pages:**
+
+```bash
+npm run ghl:fetch       # pull from GHL
+npm run normalize       # transform to AgencyOS schema (DATA_MODE=live in .env)
+npm run briefing        # run Client Risk Agent
+npm run build:live-ui   # produce app/generated/*.html
+open app/generated/live-briefing.html
+open app/generated/live-client-command-center.html
 ```
 
-Until that is wired up, the dashboards show static data. The `app/live-data-status.html` page shows current data mode and when the last sync occurred.
+**Safety rules for generated pages:**
+
+- `app/generated/` is in `.gitignore` — pages must never be committed
+- Pages display a "LIVE LOCAL PREVIEW" banner and a notice that the file is gitignored
+- Pages must not be hosted, emailed, or shared — they contain real client data
+- Regenerate any time by re-running `npm run build:live-ui`
 
 ---
 

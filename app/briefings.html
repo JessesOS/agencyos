@@ -332,8 +332,33 @@
     <div class="briefing-wrapper">
       <div class="section-label">Latest Client Risk Briefing</div>
 
+      <!-- Live UI panel -->
+      <div style="background:rgba(52,211,153,0.05);border:1px solid rgba(52,211,153,0.25);border-radius:10px;padding:16px 20px;margin-bottom:20px;">
+        <div style="font-size:13px;font-weight:700;color:var(--green);margin-bottom:10px;">Live Local Preview</div>
+        <p style="font-size:12px;color:var(--muted);margin-bottom:12px;">
+          Run the full pipeline to generate a live briefing page from your real GHL Active Clients Pipeline data.
+          The generated file is gitignored and stays on your machine only.
+        </p>
+        <div style="font-family:'SF Mono',Menlo,monospace;font-size:12px;background:#0d1117;border:1px solid var(--border);border-radius:6px;padding:10px 14px;margin-bottom:12px;color:var(--green);">
+          <div><span style="color:var(--muted)"># fetch → normalize → brief → build UI</span></div>
+          <div>npm run ghl:fetch</div>
+          <div>npm run normalize</div>
+          <div>npm run briefing</div>
+          <div>npm run build:live-ui</div>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <a href="generated/live-briefing.html" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:rgba(52,211,153,0.1);border:1px solid rgba(52,211,153,0.3);border-radius:6px;font-size:12px;font-weight:600;color:var(--green);text-decoration:none;">
+            Open live briefing →
+          </a>
+          <a href="generated/live-client-command-center.html" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.25);border-radius:6px;font-size:12px;font-weight:600;color:var(--blue);text-decoration:none;">
+            Open live client dashboard →
+          </a>
+        </div>
+        <div style="font-size:11px;color:var(--muted);margin-top:10px;">Links work after running <code style="color:var(--green);">npm run build:live-ui</code> · Files are local only and gitignored</div>
+      </div>
+
       <div class="briefing-example-note">
-        <strong>ℹ Example / generated briefing preview</strong> — this is based on the example data from <code>data/live/client-risk-briefing.example.md</code>. Run <code style="color:var(--green)">npm run briefing</code> after normalizing to generate a live version.
+        <strong>ℹ Example briefing below</strong> — based on <code>data/live/client-risk-briefing.example.md</code>. Run the pipeline above to replace with your live data.
       </div>
 
       <div class="briefing-card">

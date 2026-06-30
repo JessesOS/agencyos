@@ -317,17 +317,53 @@ npm run briefing    # generate Client Risk Briefing
 
 ---
 
-## Next Recommended Sprint (Sprint 6)
+### Sprint 6 — Live UI Wiring (Completed)
+*Goal: Make the AgencyOS UI reflect live normalized data without committing real client information.*
+
+**The problem:** After Sprint 5A/5B the GHL fetch, normalization, and briefing were working, but the dashboards still showed static example data (Pristine, Sharp Edge, GreenThumb etc). Real client data can't be committed to git, and `file://` URLs block browser fetches of local JSON.
+
+**The solution:** A build script that reads local gitignored data and generates self-contained HTML previews, also gitignored.
+
+**New script:**
+- `scripts/build-live-dashboard.js` — reads `active-clients.normalized.json` + `client-risk-briefing.output.md`, generates two HTML files (`npm run build:live-ui`)
+
+**Generated pages (gitignored — never committed):**
+- `app/generated/live-briefing.html` — rendered live briefing with markdown converted to HTML, human approval banner, active pipeline notice, source timestamp
+- `app/generated/live-client-command-center.html` — client cards from live normalized data: name, stage, health score, MRR, last contact, renewal risk, confidence, data gaps, Meta status
+
+**Safety:**
+- `app/generated/` and `data/rendered/` added to `.gitignore`
+- Every generated page has a "LIVE LOCAL PREVIEW" banner and an explicit "do not commit or share" notice
+- No API keys or secrets in any generated file
+- Build script is read-only — no API calls, no writes to GHL
+
+**Interface updates:**
+- `app/briefings.html` — live UI panel with full command sequence and direct links to generated pages
+- `app/live-data-status.html` — Step 5 added to GHL pipe command sequence; Live Local UI section with links
+
+**Documentation:**
+- `docs/live-data-architecture.md` — explains static demo pages vs live generated pages; why HTML generation is safer than browser JSON fetch; safety rules
+
+**Full pipeline (live mode):**
+```bash
+npm run ghl:fetch        # pull from GHL Active Clients Pipeline
+npm run normalize        # transform (requires DATA_MODE=live in .env)
+npm run briefing         # run Client Risk Agent
+npm run build:live-ui    # generate app/generated/*.html
+open app/generated/live-briefing.html
+open app/generated/live-client-command-center.html
+```
+
+---
+
+## Next Recommended Sprint (Sprint 7)
 
 **Theme: SOPs + Daily Review Interface**
 
-Sprint 5A delivered the GHL live pipe — it just needs credentials in `.env` to activate. Sprint 6 should focus on operational depth.
-
-1. **Configure GHL live pipe** — place `GHL_LOCATION_ID` and `GHL_PRIVATE_INTEGRATION_TOKEN` in `.env`, run `npm run ghl:test`, then `npm run ghl:fetch` — the rest of the pipeline is already built
-2. **Client onboarding SOP** — day-by-day checklist from contract signed to campaign live, runnable by any team member without Jesse
-3. **Monthly reporting SOP** — step-by-step report generation, CS-ready
-4. **`app/daily-review.html`** — interactive daily checklist with priority capture, EOD log, and decision tracker
-5. **Database reactivation playbook** — end-to-end process doc for this high-value one-time offer
+1. **Client onboarding SOP** — day-by-day checklist from contract signed to campaign live, runnable by any team member without Jesse
+2. **Monthly reporting SOP** — step-by-step report generation, CS-ready
+3. **`app/daily-review.html`** — interactive daily checklist with priority capture, EOD log, and decision tracker
+4. **Database reactivation playbook** — end-to-end process doc for this high-value one-time offer
 
 ---
 

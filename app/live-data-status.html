@@ -497,8 +497,36 @@
         <div class="comment"># Step 4: Generate Client Risk Briefing</div>
         <div><span class="cmd">npm run briefing</span></div>
         <div class="output"># → Writes: data/live/client-risk-briefing.output.md (gitignored)</div>
+        <br>
+        <div class="comment"># Step 5: Build live preview UI (gitignored HTML from live data)</div>
+        <div><span class="cmd">npm run build:live-ui</span></div>
+        <div class="output"># → Writes: app/generated/live-briefing.html (gitignored)</div>
+        <div class="output"># → Writes: app/generated/live-client-command-center.html (gitignored)</div>
       </div>
-      <p style="font-size:11px;color:var(--muted);margin-top:10px;">All fetch scripts use HTTP GET only. No records are created, updated, or deleted in GHL. Raw and normalized output files are gitignored — they stay on your machine only.</p>
+      <p style="font-size:11px;color:var(--muted);margin-top:10px;">All fetch scripts use HTTP GET only. No records are created, updated, or deleted in GHL. Raw, normalized, and generated UI files are gitignored — they stay on your machine only.</p>
+    </div>
+
+    <!-- Live UI section -->
+    <div class="section-title">Live Local UI — Sprint 6</div>
+    <div class="run-card" style="margin-bottom:28px;">
+      <h3 style="display:flex;align-items:center;gap:10px;">
+        Generated Live Preview Pages
+        <span style="font-size:11px;font-weight:600;padding:2px 10px;border-radius:10px;background:rgba(52,211,153,0.08);color:var(--green);border:1px solid rgba(52,211,153,0.2);">Local Only</span>
+        <span style="font-size:11px;font-weight:600;padding:2px 10px;border-radius:10px;background:rgba(124,106,247,0.12);color:var(--accent);border:1px solid rgba(124,106,247,0.25);">Gitignored</span>
+      </h3>
+      <p style="font-size:12px;color:var(--muted);margin:10px 0 14px;">
+        After running the full pipeline, <code style="color:var(--green)">npm run build:live-ui</code> generates HTML previews of your live data.
+        Pages are written to <code>app/generated/</code> which is gitignored — they contain real client data and must never be committed or hosted.
+      </p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+        <a href="generated/live-briefing.html" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:rgba(52,211,153,0.08);border:1px solid rgba(52,211,153,0.25);border-radius:6px;font-size:12px;font-weight:600;color:var(--green);text-decoration:none;">
+          Open live briefing →
+        </a>
+        <a href="generated/live-client-command-center.html" style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:rgba(96,165,250,0.08);border:1px solid rgba(96,165,250,0.25);border-radius:6px;font-size:12px;font-weight:600;color:var(--blue);text-decoration:none;">
+          Open live client dashboard →
+        </a>
+      </div>
+      <p style="font-size:11px;color:var(--muted);">Links are active after running <code style="color:var(--green)">npm run build:live-ui</code>. Static demo pages (briefings.html, client-command-center.html) remain unchanged and always show example data.</p>
     </div>
 
     <!-- How to run (mock/example mode) -->

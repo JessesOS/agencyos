@@ -4,6 +4,7 @@
   "description": "AgencyOS — AI-native operating hub for RT Digital",
   "type": "module",
   "scripts": {
+    "build:live-ui": "node scripts/build-live-dashboard.js",
     "ghl:test": "node scripts/test-ghl-connection.js",
     "ghl:pipelines": "node scripts/list-ghl-pipelines.js",
     "ghl:fetch": "node scripts/fetch-ghl-pipeline.js",
