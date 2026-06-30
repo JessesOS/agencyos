@@ -1,0 +1,67 @@
+{
+  "_example": true,
+  "_note": "Example of records excluded during normalization. In live mode, this file is written to data/live/excluded-records.json (gitignored). Review periodically to confirm no active clients are being incorrectly excluded.",
+  "_generated_at": "2026-06-30T22:00:00Z",
+  "_active_pipeline_id": "pipe_abc123_example",
+  "_total_fetched": 9,
+  "_total_included": 6,
+  "_total_excluded": 3,
+
+  "excluded": [
+    {
+      "source_id": "opp_test_001",
+      "name": "Test Client — Sample Data",
+      "exclusion_reason": "test_record",
+      "exclusion_detail": "Opportunity name contains 'test' — treated as non-production record",
+      "pipeline_id": "pipe_abc123_example",
+      "status": "open",
+      "stage_name": "Lead Won",
+      "monetary_value": 0,
+      "review_required": false,
+      "excluded_at": "2026-06-30T22:00:00Z"
+    },
+    {
+      "source_id": "opp_old_002",
+      "name": "Baxter Roofing — Churned",
+      "exclusion_reason": "churned_stage",
+      "exclusion_detail": "Stage is 'Churned' — client is no longer active",
+      "pipeline_id": "pipe_abc123_example",
+      "status": "open",
+      "stage_name": "Churned",
+      "monetary_value": 2000,
+      "review_required": false,
+      "excluded_at": "2026-06-30T22:00:00Z"
+    },
+    {
+      "source_id": "opp_wrong_003",
+      "name": "Northside Electrical — Prospect",
+      "exclusion_reason": "wrong_pipeline",
+      "exclusion_detail": "Opportunity is in pipeline 'Sales Leads' (pipe_xyz789), not the configured Active Clients Pipeline (pipe_abc123_example)",
+      "pipeline_id": "pipe_xyz789_example",
+      "status": "open",
+      "stage_name": "Proposal Sent",
+      "monetary_value": 1800,
+      "review_required": true,
+      "review_note": "If this client has converted and should be in the Active Clients Pipeline, move the opportunity in GHL manually.",
+      "excluded_at": "2026-06-30T22:00:00Z"
+    }
+  ],
+
+  "quarantine": [
+    {
+      "source_id": "opp_ambiguous_004",
+      "name": "Peak Concreting",
+      "exclusion_reason": "missing_pipeline_id",
+      "exclusion_detail": "Record has no pipeline_id — cannot confirm it belongs to the Active Clients Pipeline. Excluded from normalized output pending human review.",
+      "pipeline_id": null,
+      "status": "open",
+      "stage_name": null,
+      "monetary_value": null,
+      "review_required": true,
+      "review_note": "Check GHL — this contact may not be in any pipeline, or the API returned incomplete data. If active, assign to Active Clients Pipeline in GHL.",
+      "excluded_at": "2026-06-30T22:00:00Z"
+    }
+  ],
+
+  "review_instructions": "Records in 'quarantine' require human review before they can enter AgencyOS. To add a quarantined client: verify they are active, move their GHL opportunity into the Active Clients Pipeline, then re-run npm run ghl:fetch && npm run normalize."
+}

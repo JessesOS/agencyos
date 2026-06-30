@@ -89,6 +89,22 @@ This is not a limitation. It is the correct architecture for an agency that valu
 
 ---
 
+## Core Data Boundary: Active Clients Pipeline Only
+
+**AgencyOS processes only clients from the designated Active Clients Pipeline in GHL.** This is a non-negotiable operating rule — not a configuration option.
+
+- Old leads, cold prospects, churned clients, test records, and general contacts must never enter the normalized output
+- The boundary is enforced at two layers: the GHL fetch (API-level `pipelineId` filter) and the normalizer (stage exclusion + test record check)
+- `GHL_ACTIVE_PIPELINE_ID` in `.env` sets the active pipeline — the fetch and normalize scripts read this value
+- Records that fail the filter are written to `data/live/excluded-records.json` (gitignored) with reason codes
+- Records in the quarantine bucket (`review_required: true`) need a human to check them in GHL before they can enter AgencyOS
+
+**Why this matters:** Health scores, briefing risk flags, and the critical flag limit (max 3) are all calibrated for a clean portfolio of active clients. Stale or irrelevant records distort every metric.
+
+See [Active Clients Pipeline Only Rule](active-client-pipeline-only-rule.md) for the full policy.
+
+---
+
 ## Data Modes
 
 AgencyOS operates in one of four data modes, set in `.env` as `DATA_MODE`:

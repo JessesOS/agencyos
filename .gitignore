@@ -28,3 +28,5 @@ npm-debug.log*
 *.swp
 data/live/*.output.md
 data/live/*.previous.md
+data/live/excluded-records.json
+data/live/ghl-pipeline.excluded.live.json

@@ -265,6 +265,34 @@ If these fields aren't in GHL, the normalizer sets them to `null` and notes them
 
 ---
 
+## Active Clients Pipeline Only
+
+AgencyOS must only process clients in your designated Active Clients Pipeline — not leads, prospects, test records, or archived clients. Set this in `.env`:
+
+```
+GHL_ACTIVE_PIPELINE_ID=your_pipeline_id_here
+```
+
+**How to find your pipeline ID:**
+1. In GHL, go to **Opportunities** → your active client pipeline (e.g. "RT Digital Active Clients")
+2. The pipeline ID is in the URL: `.../opportunities/`**`pipe_xxxxxxxx`**
+3. Or: run `npm run ghl:fetch` without the filter set — each raw opportunity includes a `pipelineId` field
+
+**What happens when set:**
+- `npm run ghl:fetch` adds `pipelineId` as a query param — only that pipeline's opportunities are fetched
+- A secondary client-side filter runs during fetch as a safety check
+- `npm run normalize` applies further exclusion checks (churned stage, test records, missing pipeline ID)
+- Excluded records are written to `data/live/excluded-records.json` with reason codes for review
+
+**What happens when not set:**
+- A warning is printed: "GHL_ACTIVE_PIPELINE_ID is not set — all open opportunities will be fetched"
+- All open opportunities across all pipelines are fetched — not recommended for production
+- The normalizer still applies stage and test-record exclusions as a secondary filter
+
+See [Active Clients Pipeline Only Rule](active-client-pipeline-only-rule.md) for the full policy.
+
+---
+
 ## Troubleshooting
 
 | Error | Likely cause | Fix |

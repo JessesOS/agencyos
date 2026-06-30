@@ -307,6 +307,35 @@
 
     </div>
 
+    <!-- Active Pipeline Filter -->
+    <div class="section-title">Active Clients Pipeline Boundary</div>
+    <div class="records-row" style="margin-bottom:12px;">
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--yellow)">⚠</div>
+        <div class="stat-label">Pipeline Filter</div>
+        <div class="stat-sub">Not configured — set GHL_ACTIVE_PIPELINE_ID in .env</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--accent)">6</div>
+        <div class="stat-label">Records Included</div>
+        <div class="stat-sub">Passed pipeline gate (example data)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--muted)">—</div>
+        <div class="stat-label">Records Excluded</div>
+        <div class="stat-sub">Wrong pipeline, churned, or test records</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" style="color:var(--muted)">—</div>
+        <div class="stat-label">Quarantine / Review</div>
+        <div class="stat-sub">Missing pipeline ID — human review needed</div>
+      </div>
+    </div>
+    <div style="background:rgba(251,191,36,0.05);border:1px solid rgba(251,191,36,0.2);border-radius:8px;padding:10px 14px;font-size:12px;color:var(--muted);margin-bottom:24px;">
+      <strong style="color:var(--yellow);">Active Clients Pipeline Only Rule</strong> — AgencyOS only processes clients in your designated Active Clients Pipeline. Set <code style="color:var(--green)">GHL_ACTIVE_PIPELINE_ID</code> in <code style="color:var(--green)">.env</code> to activate. Excluded records are written to <code>data/live/excluded-records.json</code> for review.
+      <a href="../docs/active-client-pipeline-only-rule.md" style="color:var(--accent);margin-left:6px;">View rule →</a>
+    </div>
+
     <!-- Normalized records stats -->
     <div class="section-title">Normalized Records</div>
     <div class="records-row">

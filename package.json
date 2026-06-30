@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "ghl:test": "node scripts/test-ghl-connection.js",
+    "ghl:pipelines": "node scripts/list-ghl-pipelines.js",
     "ghl:fetch": "node scripts/fetch-ghl-pipeline.js",
     "normalize": "node scripts/normalize-ghl-pipeline.js",
     "briefing": "node scripts/run-client-risk-briefing.js",

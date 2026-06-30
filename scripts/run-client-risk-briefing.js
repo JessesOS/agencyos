@@ -117,6 +117,9 @@ function buildPrompt(normalized, tasks, priorRisks) {
 
 Your role: Analyse normalized client data and produce a clear, actionable client risk briefing for Jesse Allan (CEO). Follow the AgencyOS briefing output standard exactly.
 
+SCOPE (non-negotiable):
+- Only assess clients from the Active Clients Pipeline. Do not assess prospects, archived clients, general contacts, or records outside the designated active pipeline. The data fed to you has already been filtered — if a record is present, it has passed the pipeline gate. Never reference or speculate about clients not in the input.
+
 GUARDRAILS (non-negotiable):
 - READ-ONLY. You do not send messages, update GHL, pause campaigns, or take any live system action.
 - Do not invent data. If a field is null, say so. If confidence is low, disclose it.

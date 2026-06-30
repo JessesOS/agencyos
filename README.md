@@ -253,6 +253,32 @@ npm run normalize   # transform into AgencyOS schema (set DATA_MODE=live in .env
 npm run briefing    # generate Client Risk Briefing
 ```
 
+### Sprint 5A Refinement — Active Clients Pipeline Only Rule (Completed)
+*Goal: Enforce a strict data boundary — AgencyOS processes only clients in the designated Active Clients Pipeline. Excludes leads, prospects, churned clients, test records, and archived contacts.*
+
+**New documentation:**
+- `docs/active-client-pipeline-only-rule.md` — full policy: what counts as active, what gets excluded, how the boundary is enforced at each layer, how to find your pipeline ID
+
+**Script updates:**
+- `scripts/fetch-ghl-pipeline.js` — `GHL_ACTIVE_PIPELINE_ID` env var adds `pipelineId` query param to every page fetch; secondary client-side filter runs as belt-and-braces safety check; raw output envelope records whether filter was applied
+- `scripts/normalize-ghl-pipeline.js` — `applyPipelineFilter()` exclusion logic: removes churned stages, closed statuses, test record name patterns, wrong pipeline, missing pipeline ID (quarantine); excluded records written to `data/live/excluded-records.json`
+- `scripts/run-client-risk-briefing.js` — system prompt now includes explicit SCOPE block: "Only assess clients from the Active Clients Pipeline"
+
+**Example data:**
+- `data/live/excluded-records.example.json` — example of what excluded and quarantined records look like with reason codes
+
+**Config:**
+- `.env.example` — `GHL_ACTIVE_PIPELINE_ID` placeholder added
+- `.gitignore` — `data/live/excluded-records.json` added (contains real exclusion data)
+
+**Interface updates:**
+- `app/live-data-status.html` — Active Clients Pipeline Boundary section with filter configured/not configured, included/excluded/quarantine counts
+- `app/briefings.html` — meta-bar note: "Active Clients Pipeline only — prospects, archived, and churned records excluded"
+
+**Documentation updates:**
+- `docs/ghl-readonly-setup.md` — "Active Clients Pipeline Only" section added
+- `docs/live-data-architecture.md` — core data boundary section added
+
 ### Sprint 5B — Operational Briefing System (Completed)
 *Goal: Turn the Client Risk Agent output into a proper operational system with a briefing viewer, operating standards, and quality controls.*
 

@@ -26,13 +26,22 @@
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { config as loadEnv } from 'dotenv';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
+// .env is local-only and never committed — must load before reading any env vars
+loadEnv({ path: path.join(ROOT, '.env') });
+
 // ── Config ────────────────────────────────────────────────────────────────────
 
-const DATA_MODE = process.env.DATA_MODE || 'mock';
+const DATA_MODE_RAW = process.env.DATA_MODE;
+if (!DATA_MODE_RAW) {
+  console.warn('\n⚠️  DATA_MODE is not set in .env — defaulting to "mock".');
+  console.warn('   To use live GHL data: set DATA_MODE=live in .env and run npm run ghl:fetch first.\n');
+}
+const DATA_MODE = DATA_MODE_RAW || 'mock';
 
 // Parse --input flag
 const inputFlagIndex = process.argv.indexOf('--input');
@@ -46,6 +55,7 @@ const INPUT_PATHS = {
 };
 
 const OUTPUT_PATH = path.join(ROOT, 'data', 'live', 'active-clients.normalized.json');
+const EXCLUDED_PATH = path.join(ROOT, 'data', 'live', 'excluded-records.json');
 
 // ── Stage Mapping ─────────────────────────────────────────────────────────────
 // Maps GHL pipeline stage names to AgencyOS lifecycle stages.
@@ -185,6 +195,123 @@ function normalizeFromMockData(rawClients) {
     ...c,
     days_since_contact: c.last_contact ? daysSinceDate(c.last_contact) : null,
   }));
+}
+
+// ── Active Pipeline Exclusion Filter ─────────────────────────────────────────
+// Checks each raw opportunity and separates it into:
+//   included  — passes all checks → goes to normalizeFromGHLExport
+//   excluded  → written to excluded-records.json, never in normalized output
+//   quarantine → written to excluded-records.json with review_required: true
+//
+// Only applies in live mode when opportunities have pipeline metadata.
+
+const TEST_RECORD_PATTERNS = ['test', 'sample', 'demo', 'example', 'placeholder'];
+const EXCLUDED_STAGES = ['churned'];
+
+function applyPipelineFilter(opportunities, activePipelineId, sourcePipelineId) {
+  const included = [];
+  const excluded = [];
+  const excludedAt = new Date().toISOString();
+
+  for (const opp of opportunities) {
+    const name = (opp.name || '').toLowerCase();
+    const stageName = (opp.stage_name || '').toLowerCase();
+    const status = (opp.status || 'open').toLowerCase();
+    const pipelineId = opp.pipeline_id || null;
+
+    // Test record check
+    if (TEST_RECORD_PATTERNS.some(p => name.includes(p))) {
+      excluded.push({
+        source_id: opp.id,
+        name: opp.name,
+        exclusion_reason: 'test_record',
+        exclusion_detail: `Opportunity name matches test pattern — treated as non-production record`,
+        pipeline_id: pipelineId,
+        status: opp.status,
+        stage_name: opp.stage_name,
+        monetary_value: opp.monetary_value,
+        review_required: false,
+        excluded_at: excludedAt,
+      });
+      continue;
+    }
+
+    // Churned stage check
+    if (EXCLUDED_STAGES.includes(stageName)) {
+      excluded.push({
+        source_id: opp.id,
+        name: opp.name,
+        exclusion_reason: 'churned_stage',
+        exclusion_detail: `Stage is '${opp.stage_name}' — client is no longer active`,
+        pipeline_id: pipelineId,
+        status: opp.status,
+        stage_name: opp.stage_name,
+        monetary_value: opp.monetary_value,
+        review_required: false,
+        excluded_at: excludedAt,
+      });
+      continue;
+    }
+
+    // Closed status check
+    if (status === 'won' || status === 'lost') {
+      excluded.push({
+        source_id: opp.id,
+        name: opp.name,
+        exclusion_reason: 'closed_status',
+        exclusion_detail: `Status is '${opp.status}' — not an open active engagement`,
+        pipeline_id: pipelineId,
+        status: opp.status,
+        stage_name: opp.stage_name,
+        monetary_value: opp.monetary_value,
+        review_required: false,
+        excluded_at: excludedAt,
+      });
+      continue;
+    }
+
+    // Pipeline filter — only applies when activePipelineId is set
+    if (activePipelineId) {
+      if (!pipelineId) {
+        // Can't confirm pipeline membership — quarantine
+        excluded.push({
+          source_id: opp.id,
+          name: opp.name,
+          exclusion_reason: 'missing_pipeline_id',
+          exclusion_detail: 'Record has no pipeline_id — cannot confirm it belongs to the Active Clients Pipeline',
+          pipeline_id: null,
+          status: opp.status,
+          stage_name: opp.stage_name,
+          monetary_value: opp.monetary_value,
+          review_required: true,
+          review_note: 'Check GHL — if active, assign to Active Clients Pipeline and re-run npm run ghl:fetch.',
+          excluded_at: excludedAt,
+        });
+        continue;
+      }
+
+      if (pipelineId !== activePipelineId) {
+        excluded.push({
+          source_id: opp.id,
+          name: opp.name,
+          exclusion_reason: 'wrong_pipeline',
+          exclusion_detail: `Opportunity is in pipeline '${opp.pipeline_name || pipelineId}', not the Active Clients Pipeline (${activePipelineId})`,
+          pipeline_id: pipelineId,
+          status: opp.status,
+          stage_name: opp.stage_name,
+          monetary_value: opp.monetary_value,
+          review_required: true,
+          review_note: 'If this client has converted and should be in the Active Clients Pipeline, move the opportunity in GHL manually.',
+          excluded_at: excludedAt,
+        });
+        continue;
+      }
+    }
+
+    included.push(opp);
+  }
+
+  return { included, excluded };
 }
 
 function normalizeFromGHLExport(raw) {
@@ -461,8 +588,48 @@ function main() {
     // Live mode: output from scripts/fetch-ghl-pipeline.js (real GHL API format)
     // The live API returns camelCase fields and custom fields as an array.
     const liveRaw = convertLiveApiToExportFormat(raw);
-    normalized = normalizeFromGHLExport(liveRaw);
-    console.log(`✓  Normalized ${normalized.length} records from GHL live API`);
+
+    // Apply Active Pipeline exclusion filter before normalization
+    const activePipelineId = raw._active_pipeline_id || process.env.GHL_ACTIVE_PIPELINE_ID || null;
+    const pipelineFilterApplied = raw._pipeline_filter_applied || false;
+
+    if (!pipelineFilterApplied && !activePipelineId) {
+      console.warn('\n⚠️  No active pipeline filter applied — all open opportunities will be normalized.');
+      console.warn('   Set GHL_ACTIVE_PIPELINE_ID in .env to restrict to your active clients pipeline.\n');
+    }
+
+    const { included, excluded } = applyPipelineFilter(
+      liveRaw.opportunities,
+      activePipelineId,
+      raw._active_pipeline_id
+    );
+
+    // Write excluded records if any
+    if (excluded.length > 0) {
+      const quarantine = excluded.filter(e => e.review_required);
+      const autoExcluded = excluded.filter(e => !e.review_required);
+      const excludedOutput = {
+        _generated_at: new Date().toISOString(),
+        _active_pipeline_id: activePipelineId,
+        _total_fetched: (liveRaw.opportunities || []).length,
+        _total_included: included.length,
+        _total_excluded: autoExcluded.length,
+        _total_quarantine: quarantine.length,
+        excluded: autoExcluded,
+        quarantine,
+        review_instructions: 'Records in quarantine require human review. To add a quarantined client: verify they are active, move their GHL opportunity into the Active Clients Pipeline in GHL, then re-run npm run ghl:fetch && npm run normalize.',
+      };
+      fs.mkdirSync(path.dirname(EXCLUDED_PATH), { recursive: true });
+      fs.writeFileSync(EXCLUDED_PATH, JSON.stringify(excludedOutput, null, 2));
+      console.log(`⚠️  Excluded ${autoExcluded.length} record(s), quarantined ${quarantine.length} record(s) → ${path.relative(ROOT, EXCLUDED_PATH)}`);
+      if (quarantine.length > 0) {
+        console.log(`   Quarantine requires human review — check ${path.relative(ROOT, EXCLUDED_PATH)}`);
+      }
+    }
+
+    const filteredLiveRaw = { ...liveRaw, opportunities: included };
+    normalized = normalizeFromGHLExport(filteredLiveRaw);
+    console.log(`✓  Normalized ${normalized.length} records from GHL live API (${excluded.length} excluded)`);
   } else {
     // Manual / semi-live: GHL example export format (flat custom_fields object)
     normalized = normalizeFromGHLExport(raw);
@@ -470,12 +637,26 @@ function main() {
   }
 
   // Build output envelope
+  // Read excluded count from file if it was written this run (live mode only)
+  let excludedCount = 0;
+  let quarantineCount = 0;
+  if (DATA_MODE === 'live' && fs.existsSync(EXCLUDED_PATH)) {
+    try {
+      const ex = JSON.parse(fs.readFileSync(EXCLUDED_PATH, 'utf8'));
+      excludedCount = ex._total_excluded || 0;
+      quarantineCount = ex._total_quarantine || 0;
+    } catch { /* non-fatal */ }
+  }
+
   const output = {
     _meta: {
       schema_version: '1.0',
       normalized_at: new Date().toISOString(),
       data_mode: DATA_MODE,
       record_count: normalized.length,
+      excluded_count: excludedCount,
+      quarantine_count: quarantineCount,
+      active_pipeline_filter_applied: DATA_MODE === 'live',
       source_file: path.relative(ROOT, inputPath),
       generated_by: 'scripts/normalize-ghl-pipeline.js',
     },

@@ -42,7 +42,8 @@ const GHL_BASE_URL = 'https://services.leadconnectorhq.com';
 const GHL_API_VERSION = '2021-07-28';
 const DRY_RUN = process.argv.includes('--dry-run');
 
-const OUTPUT_PATH = path.join(ROOT, 'data', 'live', 'ghl-pipeline.raw.live.json');
+const OUTPUT_PATH    = path.join(ROOT, 'data', 'live', 'ghl-pipeline.raw.live.json');
+const EXCLUDED_PATH  = path.join(ROOT, 'data', 'live', 'ghl-pipeline.excluded.live.json');
 const MAX_OPPORTUNITIES = 500;    // safety cap — prevents runaway pagination
 const PAGE_LIMIT = 100;           // GHL max per page
 
@@ -51,6 +52,7 @@ const PAGE_LIMIT = 100;           // GHL max per page
 function validateConfig() {
   const locationId = process.env.GHL_LOCATION_ID;
   const token = process.env.GHL_PRIVATE_INTEGRATION_TOKEN;
+  const activePipelineId = process.env.GHL_ACTIVE_PIPELINE_ID;
 
   const errors = [];
   if (!locationId || locationId.includes('your_') || locationId.trim() === '') {
@@ -66,6 +68,16 @@ function validateConfig() {
     console.error('\n   See docs/ghl-readonly-setup.md for setup instructions.');
     console.error('   Run npm run ghl:test to verify credentials.\n');
     process.exit(1);
+  }
+
+  // Active pipeline filter — not required but strongly recommended
+  if (!activePipelineId || activePipelineId.includes('your_') || activePipelineId.trim() === '') {
+    console.warn('\n⚠️  WARNING: GHL_ACTIVE_PIPELINE_ID is not set in .env');
+    console.warn('   All open opportunities will be fetched — including leads, prospects, and test records.');
+    console.warn('   Set GHL_ACTIVE_PIPELINE_ID to restrict output to your active clients pipeline only.');
+    console.warn('   See docs/active-client-pipeline-only-rule.md for instructions.\n');
+  } else {
+    console.log(`   Active pipeline filter: ${activePipelineId}`);
   }
 }
 
@@ -135,13 +147,16 @@ async function fetchAllOpportunities(locationId, stageLookup) {
   let startAfterId = null;
   let page = 1;
 
-  console.log('   Fetching opportunities (paginated)...');
+  // NOTE: /opportunities/search does not accept pipelineId as a query param —
+  // the endpoint rejects it with a 422. We fetch all open opportunities and
+  // filter locally using pipelineStageId → stageLookup → pipelineId.
+  console.log('   Fetching all open opportunities (paginated)...');
 
   while (true) {
     const params = {
       location_id: locationId,
       limit: PAGE_LIMIT,
-      status: 'open',   // active opportunities only
+      status: 'open',
     };
     if (startAfterId) params.startAfterId = startAfterId;
 
@@ -156,12 +171,13 @@ async function fetchAllOpportunities(locationId, stageLookup) {
     const opps = data.opportunities || [];
     console.log(`   Page ${page}: ${opps.length} opportunities`);
 
-    // Enrich each opportunity with resolved stage/pipeline names
+    // Enrich each opp with resolved stage/pipeline names from the lookup
     for (const opp of opps) {
       const stageInfo = stageLookup[opp.pipelineStageId] || null;
       opp._resolved = {
-        stage_name: stageInfo?.stageName || null,
+        stage_name:    stageInfo?.stageName   || null,
         pipeline_name: stageInfo?.pipelineName || null,
+        pipeline_id:   stageInfo?.pipelineId  || null,
         stage_id_original: opp.pipelineStageId,
       };
     }
@@ -185,26 +201,92 @@ async function fetchAllOpportunities(locationId, stageLookup) {
   return allOpps;
 }
 
-// ── Write raw output ──────────────────────────────────────────────────────────
+// ── Local pipeline filter ─────────────────────────────────────────────────────
+// /opportunities/search does not support pipelineId as a query param.
+// We resolve the pipeline for each opp via pipelineStageId → stageLookup,
+// then split into included (active pipeline) and excluded (everything else).
 
-function writeOutput(locationId, pipelines, opportunities) {
+function applyLocalPipelineFilter(opportunities, activePipelineId) {
+  if (!activePipelineId || activePipelineId.includes('your_')) {
+    // No filter configured — pass everything through with a warning
+    console.warn('\n⚠️  No active pipeline filter — all fetched opportunities will be written to output.');
+    console.warn('   Set GHL_ACTIVE_PIPELINE_ID in .env to restrict to your active clients pipeline.\n');
+    return { included: opportunities, excluded: [] };
+  }
+
+  const included = [];
+  const excluded = [];
+
+  for (const opp of opportunities) {
+    const resolvedPipelineId = opp._resolved?.pipeline_id || null;
+
+    if (!resolvedPipelineId) {
+      // Stage not in lookup — could not confirm pipeline membership
+      excluded.push({
+        id: opp.id,
+        name: opp.name,
+        exclusion_reason: 'unresolved_pipeline',
+        exclusion_detail: `pipelineStageId '${opp.pipelineStageId}' not found in pipeline definitions — pipeline membership cannot be confirmed`,
+        pipeline_stage_id: opp.pipelineStageId,
+        review_required: true,
+      });
+    } else if (resolvedPipelineId !== activePipelineId) {
+      excluded.push({
+        id: opp.id,
+        name: opp.name,
+        exclusion_reason: 'wrong_pipeline',
+        exclusion_detail: `Pipeline '${opp._resolved.pipeline_name || resolvedPipelineId}' does not match active pipeline (${activePipelineId})`,
+        pipeline_id: resolvedPipelineId,
+        pipeline_name: opp._resolved.pipeline_name,
+        review_required: false,
+      });
+    } else {
+      included.push(opp);
+    }
+  }
+
+  return { included, excluded };
+}
+
+// ── Write output files ────────────────────────────────────────────────────────
+
+function writeOutput(locationId, pipelines, included, excluded, activePipelineId) {
   fs.mkdirSync(path.dirname(OUTPUT_PATH), { recursive: true });
 
+  const fetchedAt = new Date().toISOString();
+  const filterApplied = !!(activePipelineId && !activePipelineId.includes('your_'));
+
+  // Main output — active pipeline records only
   const output = {
-    // Metadata envelope — not part of the GHL API response
-    _fetched_at: new Date().toISOString(),
+    _fetched_at: fetchedAt,
     _source: 'ghl_private_integration_api',
     _location_id: locationId,
     _api_version: GHL_API_VERSION,
-    _record_count: opportunities.length,
+    _record_count: included.length,
+    _active_pipeline_id: filterApplied ? activePipelineId : null,
+    _pipeline_filter_applied: filterApplied,
+    _excluded_count: excluded.length,
     _note: 'Raw GHL API response. Contains live client data — do not commit. Normalize with: npm run normalize',
-
-    // Actual data
     pipelines,
-    opportunities,
+    opportunities: included,
   };
-
   fs.writeFileSync(OUTPUT_PATH, JSON.stringify(output, null, 2), 'utf8');
+
+  // Excluded records — always written when filter is active, even if empty
+  if (filterApplied) {
+    const quarantine = excluded.filter(e => e.review_required);
+    const autoExcluded = excluded.filter(e => !e.review_required);
+    const excludedOutput = {
+      _fetched_at: fetchedAt,
+      _active_pipeline_id: activePipelineId,
+      _total_excluded: autoExcluded.length,
+      _total_quarantine: quarantine.length,
+      _note: 'Records excluded from ghl-pipeline.raw.live.json. Review quarantine entries in GHL.',
+      excluded: autoExcluded,
+      quarantine,
+    };
+    fs.writeFileSync(EXCLUDED_PATH, JSON.stringify(excludedOutput, null, 2), 'utf8');
+  }
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────────
@@ -220,35 +302,61 @@ async function main() {
   console.log(`   Location ID: ${locationId}`);
 
   if (DRY_RUN) {
+    const activePipelineId = process.env.GHL_ACTIVE_PIPELINE_ID;
+    const pipelineSet = activePipelineId && !activePipelineId.includes('your_');
     console.log('\n── DRY RUN — config valid, no API calls made ──────────────────\n');
     console.log('   GHL_LOCATION_ID:                 set ✓');
     console.log('   GHL_PRIVATE_INTEGRATION_TOKEN:   set ✓ (not printed)');
+    console.log(`   GHL_ACTIVE_PIPELINE_ID:          ${pipelineSet ? 'set ✓ — pipeline filter will apply' : '⚠️  not set — all open opportunities will be fetched'}`);
     console.log('\n   Remove --dry-run to execute the fetch.\n');
     return;
   }
 
+  const activePipelineId = process.env.GHL_ACTIVE_PIPELINE_ID;
+  const filterActive = !!(activePipelineId && !activePipelineId.includes('your_'));
+
   // Fetch
   let pipelines = [];
-  let opportunities = [];
+  let allOpportunities = [];
 
   try {
     pipelines = await fetchPipelines(locationId);
     const stageLookup = buildStageLookup(pipelines);
-    opportunities = await fetchAllOpportunities(locationId, stageLookup);
+    allOpportunities = await fetchAllOpportunities(locationId, stageLookup);
   } catch (err) {
     console.error(`\n❌ Fetch failed: ${err.message}`);
     console.error('   Run npm run ghl:test to diagnose connection issues.\n');
     process.exit(1);
   }
 
-  // Write
-  writeOutput(locationId, pipelines, opportunities);
+  // Local pipeline filter (API does not support pipelineId query param)
+  console.log(`\n── Pipeline filter ────────────────────────────────────────────`);
+  console.log(`   Total fetched:      ${allOpportunities.length} opportunities`);
+  if (filterActive) {
+    console.log(`   Active pipeline ID: ${activePipelineId}`);
+  } else {
+    console.log(`   Active pipeline ID: not configured`);
+  }
 
-  console.log(`\n✓  Wrote ${opportunities.length} opportunities to ${path.relative(ROOT, OUTPUT_PATH)}`);
-  console.log('\n⚠️  This file contains live client data. It is listed in .gitignore.');
-  console.log('   Do not commit it. Do not share it without permission.');
+  const { included, excluded } = applyLocalPipelineFilter(allOpportunities, activePipelineId);
+
+  console.log(`   Included:           ${included.length} (active pipeline)`);
+  console.log(`   Excluded:           ${excluded.length} (other pipelines or unresolved)`);
+  if (excluded.filter(e => e.review_required).length > 0) {
+    console.log(`   Quarantine:         ${excluded.filter(e => e.review_required).length} (unresolved stage — review needed)`);
+  }
+
+  // Write
+  writeOutput(locationId, pipelines, included, excluded, activePipelineId);
+
+  console.log(`\n✓  Wrote ${included.length} opportunities → ${path.relative(ROOT, OUTPUT_PATH)}`);
+  if (filterActive && excluded.length > 0) {
+    console.log(`✓  Wrote ${excluded.length} excluded records → ${path.relative(ROOT, EXCLUDED_PATH)}`);
+  }
+  console.log('\n⚠️  These files contain live client data. Both are listed in .gitignore.');
+  console.log('   Do not commit them. Do not share without permission.');
   console.log('\n   Next step: npm run normalize');
-  console.log('   This reads the raw file and produces active-clients.normalized.json\n');
+  console.log('   (Ensure DATA_MODE=live is set in .env)\n');
   console.log('✅ GHL fetch complete.\n');
 }
 
