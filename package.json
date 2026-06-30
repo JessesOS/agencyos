@@ -14,6 +14,7 @@
     "meta:test": "node scripts/test-meta-connection.js",
     "meta:fetch": "node scripts/fetch-meta-ads.js",
     "meta:normalize": "node scripts/normalize-meta-ads.js",
+    "intelligence:build": "node scripts/build-client-intelligence.js",
     "normalize": "node scripts/normalize-ghl-pipeline.js",
     "briefing": "node scripts/run-client-risk-briefing.js",
     "risk-briefing": "node scripts/run-client-risk-briefing.js",

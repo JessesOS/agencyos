@@ -40,12 +40,14 @@ loadEnv({ path: path.join(ROOT, '.env') });
 
 // ── Output file paths (all gitignored) ───────────────────────────────────────
 
-const RAW_PATH        = path.join(ROOT, 'data', 'live', 'ghl-pipeline.raw.live.json');
-const NORMALIZED_PATH = path.join(ROOT, 'data', 'live', 'active-clients.normalized.json');
-const BRIEFING_PATH   = path.join(ROOT, 'data', 'live', 'client-risk-briefing.output.md');
-const BRIEFING_PAGE   = path.join(ROOT, 'app', 'generated', 'live-briefing.html');
-const DASHBOARD_PAGE  = path.join(ROOT, 'app', 'generated', 'live-client-command-center.html');
-const EXEC_PAGE       = path.join(ROOT, 'app', 'generated', 'executive-summary.html');
+const RAW_PATH         = path.join(ROOT, 'data', 'live', 'ghl-pipeline.raw.live.json');
+const NORMALIZED_PATH  = path.join(ROOT, 'data', 'live', 'active-clients.normalized.json');
+const META_NORM_PATH   = path.join(ROOT, 'data', 'live', 'meta-ads.normalized.json');
+const INTEL_PATH       = path.join(ROOT, 'data', 'live', 'client-intelligence.normalized.json');
+const BRIEFING_PATH    = path.join(ROOT, 'data', 'live', 'client-risk-briefing.output.md');
+const BRIEFING_PAGE    = path.join(ROOT, 'app', 'generated', 'live-briefing.html');
+const DASHBOARD_PAGE   = path.join(ROOT, 'app', 'generated', 'live-client-command-center.html');
+const EXEC_PAGE        = path.join(ROOT, 'app', 'generated', 'executive-summary.html');
 
 // ── Display helpers ───────────────────────────────────────────────────────────
 
@@ -186,7 +188,7 @@ async function main() {
 
   // ── Step 1: GHL connection test ───────────────────────────────────────────
 
-  step(1, 5, 'GHL Connection Test');
+  step(1, 8, 'GHL Connection Test');
   const connResult = runScript('test-ghl-connection.js');
   results.connection = connResult.ok;
 
@@ -200,7 +202,7 @@ async function main() {
 
   // ── Step 2: Fetch GHL pipeline ────────────────────────────────────────────
 
-  step(2, 5, 'Fetch GHL Active Clients Pipeline');
+  step(2, 8, 'Fetch GHL Active Clients Pipeline');
   const fetchResult = runScript('fetch-ghl-pipeline.js');
   results.fetch = fetchResult.ok;
 
@@ -224,16 +226,16 @@ async function main() {
     ok('Live data fetched');
   }
 
-  // ── Step 3: Normalize ─────────────────────────────────────────────────────
+  // ── Step 3: Normalize GHL ────────────────────────────────────────────────
 
-  step(3, 5, 'Normalize Data');
+  step(3, 8, 'Normalize GHL Data');
   const normResult = runScript('normalize-ghl-pipeline.js');
   results.normalize = normResult.ok;
 
   if (!normResult.ok) {
     fail('Normalization failed — stopping.');
     info('Run npm run normalize for full diagnostics.');
-    info('Ensure DATA_MODE=live is set in .env.');
+    info('Ensure GHL_DATA_MODE=live is set in .env.');
     process.exit(1);
   }
 
@@ -253,12 +255,61 @@ async function main() {
     if (normData._meta?.excluded_count > 0) info(`Excluded records:  ${normData._meta.excluded_count} (see excluded-records.json)`);
     if (normData._meta?.quarantine_count > 0) warn(`Quarantine:        ${normData._meta.quarantine_count} record(s) need GHL review`);
   } else {
-    ok('Data normalized');
+    ok('GHL data normalized');
   }
 
-  // ── Step 4: Generate briefing ─────────────────────────────────────────────
+  // ── Step 4: Normalize Meta (defensive — example mode only, no live fetch) ──
 
-  step(4, 5, 'Generate Client Risk Briefing');
+  step(4, 8, 'Normalize Meta Ads Data');
+  const metaMode = process.env.META_DATA_MODE || process.env.DATA_MODE || 'example';
+  if (metaMode === 'live' && !fs.existsSync(META_NORM_PATH)) {
+    warn(`META_DATA_MODE=live but meta-ads.raw.live.json not yet fetched.`);
+    info('Run npm run meta:fetch to pull live Meta data.');
+    info('Continuing with example Meta data for intelligence join.');
+    results.metaNormalize = false;
+  } else {
+    const metaNormResult = runScript('normalize-meta-ads.js');
+    results.metaNormalize = metaNormResult.ok;
+    if (!metaNormResult.ok) {
+      warn('Meta normalization failed — continuing without Meta data.');
+      info('Run npm run meta:normalize for diagnostics.');
+    } else {
+      const metaNormData = readJson(META_NORM_PATH);
+      if (metaNormData) {
+        const campaignCount = metaNormData.campaigns?.length || 0;
+        ok(`${campaignCount} Meta campaign(s) normalized  (mode: ${metaNormData._meta?.data_mode || 'unknown'})`);
+        if (metaNormData._meta?.note) info(`Note: ${metaNormData._meta.note}`);
+      } else {
+        ok('Meta data normalized');
+      }
+    }
+  }
+
+  // ── Step 5: Build client intelligence (join GHL + Meta) ───────────────────
+
+  step(5, 8, 'Build Client Intelligence');
+  const intelResult = runScript('build-client-intelligence.js');
+  results.intelligence = intelResult.ok;
+
+  if (!intelResult.ok) {
+    warn('Intelligence join failed — briefing will use GHL data only.');
+    info('Run npm run intelligence:build for diagnostics.');
+  } else {
+    const intelData = readJson(INTEL_PATH);
+    if (intelData) {
+      const riskSummary = intelData._meta?.risk_summary || {};
+      const matched = intelData._meta?.meta_matched || 0;
+      ok(`Client intelligence built  (${intelData.clients?.length || 0} clients)`);
+      info(`Meta matched:      ${matched} / ${intelData.clients?.length || 0}`);
+      info(`Risk summary:      ${Object.entries(riskSummary).map(([k,v]) => `${k}=${v}`).join('  ') || 'n/a'}`);
+    } else {
+      ok('Client intelligence built');
+    }
+  }
+
+  // ── Step 6: Generate briefing ─────────────────────────────────────────────
+
+  step(6, 8, 'Generate Client Risk Briefing');
   const briefResult = runScript('run-client-risk-briefing.js');
   results.briefing = briefResult.ok;
 
@@ -277,9 +328,9 @@ async function main() {
     }
   }
 
-  // ── Step 5: Build live UI ─────────────────────────────────────────────────
+  // ── Step 7: Build live UI ─────────────────────────────────────────────────
 
-  step(5, 6, 'Build Live Preview Pages');
+  step(7, 8, 'Build Live Preview Pages');
   const uiResult = runScript('build-live-dashboard.js');
   results.ui = uiResult.ok;
 
@@ -293,9 +344,9 @@ async function main() {
     info(`Client dashboard:  ${path.relative(ROOT, DASHBOARD_PAGE)}`);
   }
 
-  // ── Step 6: Build executive summary ──────────────────────────────────────
+  // ── Step 8: Build executive summary ──────────────────────────────────────
 
-  step(6, 6, 'Build Executive Summary');
+  step(8, 8, 'Build Executive Summary');
   const execResult = runScript('build-executive-summary.js');
   results.execSummary = execResult.ok;
 
@@ -318,12 +369,14 @@ async function main() {
 
   console.log();
   console.log('  Results:');
-  console.log(`  ${results.connection  ? '✓' : '✗'}  GHL connection`);
-  console.log(`  ${results.fetch       ? '✓' : '✗'}  Live data fetched`);
-  console.log(`  ${results.normalize   ? '✓' : '✗'}  Active clients normalized`);
-  console.log(`  ${results.briefing    ? '✓' : '✗'}  Briefing generated`);
-  console.log(`  ${results.ui          ? '✓' : '✗'}  Live preview pages built`);
-  console.log(`  ${results.execSummary ? '✓' : '✗'}  Executive summary built`);
+  console.log(`  ${results.connection     ? '✓' : '✗'}  GHL connection`);
+  console.log(`  ${results.fetch          ? '✓' : '✗'}  Live data fetched`);
+  console.log(`  ${results.normalize      ? '✓' : '✗'}  GHL clients normalized`);
+  console.log(`  ${results.metaNormalize  ? '✓' : '⚠'}  Meta data normalized`);
+  console.log(`  ${results.intelligence   ? '✓' : '⚠'}  Client intelligence joined`);
+  console.log(`  ${results.briefing       ? '✓' : '✗'}  Briefing generated`);
+  console.log(`  ${results.ui             ? '✓' : '✗'}  Live preview pages built`);
+  console.log(`  ${results.execSummary    ? '✓' : '✗'}  Executive summary built`);
 
   if (results.ui || results.execSummary) {
     console.log();

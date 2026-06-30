@@ -534,6 +534,37 @@ cat data/live/meta-ads.normalized.json | head -60
 
 ---
 
+### Sprint 13 — Meta + GHL Intelligence Join (Completed)
+
+**Theme:** Join normalized GHL client data with Meta Ads campaign data so AgencyOS can identify risk from both delivery health and campaign performance.
+
+**What was built:**
+
+- `scripts/build-client-intelligence.js` — reads `active-clients.normalized.json` + `meta-ads.normalized.json` (if present) + `data/meta-client-map.json`, joins by `client_id` or account ID map, derives delivery risk flags from GHL signals, aggregates campaign risk flags from Meta, computes a `combined_risk_level` per client, writes `data/live/client-intelligence.normalized.json`
+- `scripts/run-client-risk-briefing.js` — updated to prefer `client-intelligence.normalized.json` as primary context. Falls back to `active-clients.normalized.json` if intelligence file not built. Prompt now includes `campaign_summary`, `campaign_risk_flags`, `delivery_risk_flags`, and `combined_risk_level` per client
+- `scripts/build-live-dashboard.js` — client cards now show Meta campaign panel when intelligence file is present: spend MTD, total leads, avg CPL, campaign count, overall performance status, top risk flag. Combined risk level shown per card. Degrades gracefully if no intelligence file
+- `scripts/run-daily-agencyos.js` — expanded from 6 to 8 steps: Step 4 (defensive Meta normalize, example mode), Step 5 (intelligence join). Meta normalize warning instead of failure if data is missing. All step counters updated
+- `docs/client-intelligence-join.md` — full documentation: matching strategy, risk scoring logic, output schema, known limitations, safety model, what changes when Meta goes live
+- `package.json` — `intelligence:build` command added
+
+**Risk scoring:**
+- Delivery risk flags from GHL: urgent stage, low health score, days since contact, renewal risk, missing MRR/owner
+- Campaign risk flags from Meta normalization (15-signal library)
+- `combined_risk_level` = worst severity across both sources: critical / at_risk / watch / healthy
+
+**Current state:**
+- GHL: live (real active client data)
+- Meta: example mode (realistic but fake data)
+- Join match rate: 0 of 3 live clients matched — update `data/meta-client-map.json` with real account IDs to enable joins
+
+**Commands:**
+```bash
+npm run intelligence:build   # join GHL + Meta, write client-intelligence.normalized.json
+npm run daily                # runs all 8 steps including Meta normalize + intelligence join
+```
+
+---
+
 ## Folder Structure
 
 ```

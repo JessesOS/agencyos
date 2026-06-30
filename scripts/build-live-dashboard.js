@@ -33,9 +33,10 @@ const ROOT = path.resolve(__dirname, '..');
 
 loadEnv({ path: path.join(ROOT, '.env') });
 
-const NORMALIZED_PATH = path.join(ROOT, 'data', 'live', 'active-clients.normalized.json');
-const BRIEFING_PATH   = path.join(ROOT, 'data', 'live', 'client-risk-briefing.output.md');
-const OUT_DIR         = path.join(ROOT, 'app', 'generated');
+const INTELLIGENCE_PATH = path.join(ROOT, 'data', 'live', 'client-intelligence.normalized.json');
+const NORMALIZED_PATH   = path.join(ROOT, 'data', 'live', 'active-clients.normalized.json');
+const BRIEFING_PATH     = path.join(ROOT, 'data', 'live', 'client-risk-briefing.output.md');
+const OUT_DIR           = path.join(ROOT, 'app', 'generated');
 
 // ── Shared CSS ────────────────────────────────────────────────────────────────
 
@@ -320,9 +321,17 @@ function buildBriefingPage(normalized, briefingMd, generatedAt) {
 </html>`;
 }
 
-// ── Generate live-client-command-center.html ──────────────────────────────────
+// ── Combined risk level colour ─────────────────────────────────────────────────
 
-function buildClientDashboard(normalized, generatedAt) {
+function riskColour(level) {
+  const map = { critical: 'var(--red)', at_risk: 'var(--orange)', watch: 'var(--yellow)', healthy: 'var(--green)' };
+  return map[level] || 'var(--muted)';
+}
+
+// ── Generate live-client-command-center.html ──────────────────────────────────
+// intelligenceMap: optional Map<client_id → intelligence record>
+
+function buildClientDashboard(normalized, generatedAt, intelligenceMap) {
   const meta = normalized._meta || {};
   const clients = normalized.clients || [];
   const dataMode = meta.data_mode || 'unknown';
@@ -334,21 +343,18 @@ function buildClientDashboard(normalized, generatedAt) {
   const healthy = clients.filter(c => c.health_score !== null && c.health_score >= 75).length;
   const totalMrr = clients.reduce((sum, c) => sum + (c.mrr || 0), 0);
 
+  const hasIntelligence = intelligenceMap && intelligenceMap.size > 0;
+
   const clientCards = clients.map(c => {
     const score = c.health_score;
-    const colour = scoreColour(score);
+    const intel = intelligenceMap?.get(c.id);
+    const combinedRisk = intel?.combined_risk_level;
+    const borderColour = combinedRisk ? riskColour(combinedRisk) : scoreColour(score);
     const scoreDisplay = score !== null ? score : '—';
     const missing = (c._meta?.missing_fields || []);
     const gaps = missing.length > 0
       ? `<div style="margin-top:8px;font-size:11px;color:var(--yellow);">⚠ Data gaps: ${missing.map(f => `<code>${esc(f)}</code>`).join(', ')}</div>`
       : '';
-
-    const metaStatus = c.meta_status?.campaign_active
-      ? `<span style="color:var(--green);font-size:11px;">Ads active · CPL ${c.meta_status.cpl !== null ? '$' + c.meta_status.cpl : 'n/a'} / target ${c.meta_status.target_cpl !== null ? '$' + c.meta_status.target_cpl : 'n/a'}</span>`
-      : `<span style="color:var(--muted);font-size:11px;">No Meta data</span>`;
-
-    const alert = c.meta_status?.alert
-      ? `<div style="color:var(--red);font-size:11px;margin-top:4px;">🔴 ${esc(c.meta_status.alert)}</div>` : '';
 
     const stageLabel = c.ghl_stage ? `${esc(c.ghl_stage)}` : esc(c.stage || '—');
     const packageLabel = c.package ? esc(c.package) : '<span style="color:var(--muted);">package unknown</span>';
@@ -357,8 +363,55 @@ function buildClientDashboard(normalized, generatedAt) {
       : '<span style="color:var(--muted);">unassigned</span>';
     const companyLine = c.company ? `<div style="font-size:11px;color:var(--muted);margin-top:1px;">${esc(c.company)}</div>` : '';
 
+    // Meta / campaign section — from intelligence record if available, else legacy meta_status
+    let metaSection = '';
+    if (intel) {
+      if (intel.meta_matched && intel.campaign_summary) {
+        const s = intel.campaign_summary;
+        const modeNote = intel.meta_data_mode !== 'live'
+          ? `<span style="font-size:10px;color:var(--muted);"> (${esc(intel.meta_data_mode)} data)</span>`
+          : '';
+        const topFlag = intel.campaign_risk_flags?.[0];
+        const flagHtml = topFlag
+          ? `<div style="font-size:11px;color:${topFlag.severity === 'critical' ? 'var(--red)' : topFlag.severity === 'high' ? 'var(--orange)' : 'var(--yellow)'};margin-top:3px;">⚑ ${esc(topFlag.code.replace(/_/g,' '))}: ${esc(topFlag.detail)}</div>`
+          : '';
+        metaSection = `
+        <div style="margin-top:8px;padding:8px 10px;background:rgba(96,165,250,0.05);border:1px solid rgba(96,165,250,0.15);border-radius:6px;font-size:12px;">
+          <div style="margin-bottom:4px;">
+            <span style="color:var(--blue);font-weight:700;font-size:10px;text-transform:uppercase;letter-spacing:0.05em;">Meta Ads</span>${modeNote}
+            <span style="float:right;font-size:10px;font-weight:700;color:${riskColour(s.overall_performance)};text-transform:uppercase;">${s.overall_performance}</span>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
+            <div><span style="color:var(--muted);">Spend</span><br><strong>$${(s.total_spend_mtd || 0).toLocaleString()}</strong></div>
+            <div><span style="color:var(--muted);">Leads</span><br><strong>${s.total_leads_mtd ?? '—'}</strong></div>
+            <div><span style="color:var(--muted);">CPL</span><br><strong>${s.avg_cpl !== null ? '$' + s.avg_cpl : '—'}</strong></div>
+            <div><span style="color:var(--muted);">Campaigns</span><br><strong>${s.campaign_count}</strong></div>
+          </div>
+          ${flagHtml}
+        </div>`;
+      } else {
+        const reason = intel.meta_data_available ? 'No matching campaign found — update meta-client-map.json' : 'Meta normalize not run';
+        metaSection = `<div style="margin-top:8px;font-size:11px;color:var(--muted);">Meta Ads: not matched — ${esc(reason)}</div>`;
+      }
+      // Combined risk badge
+      if (combinedRisk) {
+        metaSection += `<div style="margin-top:6px;font-size:11px;">
+          <span style="color:var(--muted);">Combined risk: </span>
+          <span style="font-weight:700;color:${riskColour(combinedRisk)};text-transform:uppercase;">${combinedRisk}</span>
+        </div>`;
+      }
+    } else {
+      // Legacy fallback (no intelligence file)
+      const metaStatus = c.meta_status?.campaign_active
+        ? `<span style="color:var(--green);font-size:11px;">Ads active · CPL ${c.meta_status.cpl !== null ? '$' + c.meta_status.cpl : 'n/a'} / target ${c.meta_status.target_cpl !== null ? '$' + c.meta_status.target_cpl : 'n/a'}</span>`
+        : `<span style="color:var(--muted);font-size:11px;">No Meta data</span>`;
+      const alert = c.meta_status?.alert
+        ? `<div style="color:var(--red);font-size:11px;margin-top:4px;">🔴 ${esc(c.meta_status.alert)}</div>` : '';
+      metaSection = `<div style="margin-top:8px;">${metaStatus}${alert}</div>`;
+    }
+
     return `
-    <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid ${colour};
+    <div style="background:var(--surface);border:1px solid var(--border);border-left:3px solid ${borderColour};
       border-radius:10px;padding:16px 20px;margin-bottom:12px;">
       <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
         <div>
@@ -369,7 +422,7 @@ function buildClientDashboard(normalized, generatedAt) {
           </div>
         </div>
         <div style="text-align:right;flex-shrink:0;">
-          <div style="font-size:22px;font-weight:700;color:${colour};">${scoreDisplay}</div>
+          <div style="font-size:22px;font-weight:700;color:${scoreColour(score)};">${scoreDisplay}</div>
           <div style="font-size:10px;color:var(--muted);">health score</div>
         </div>
       </div>
@@ -383,7 +436,7 @@ function buildClientDashboard(normalized, generatedAt) {
       </div>
       ${c.last_status_notes ? `<div style="font-size:12px;color:var(--muted);margin-bottom:6px;font-style:italic;">💬 ${esc(c.last_status_notes)}</div>` : ''}
       ${c.main_blocker ? `<div style="font-size:12px;color:var(--orange);margin-bottom:6px;">🚧 Blocker: ${esc(c.main_blocker)}</div>` : ''}
-      <div>${metaStatus}${alert}</div>
+      ${metaSection}
       ${gaps}
     </div>`;
   }).join('');
@@ -493,6 +546,19 @@ function main() {
   const dataMode = normalized._meta?.data_mode || 'unknown';
   console.log(`✓  Loaded normalized data  (${normalized.clients?.length || 0} clients, mode: ${dataMode})`);
 
+  // Load client intelligence (optional — used to enrich dashboard with Meta data)
+  let intelligenceMap = null;
+  if (fs.existsSync(INTELLIGENCE_PATH)) {
+    const intel = JSON.parse(fs.readFileSync(INTELLIGENCE_PATH, 'utf8'));
+    intelligenceMap = new Map((intel.clients || []).map(c => [c.client_id, c]));
+    const matched = intel._meta?.meta_matched || 0;
+    const metaMode = intel._meta?.meta_data_mode || 'unknown';
+    console.log(`✓  Loaded client intelligence  (${intel.clients?.length || 0} records, Meta mode: ${metaMode}, ${matched} matched)`);
+  } else {
+    console.log(`   No intelligence file found — dashboard will show GHL data only`);
+    console.log(`   Run: npm run meta:normalize && npm run intelligence:build`);
+  }
+
   // Load briefing if available
   let briefingMd = null;
   if (fs.existsSync(BRIEFING_PATH)) {
@@ -513,9 +579,9 @@ function main() {
   fs.writeFileSync(briefingOut, buildBriefingPage(normalized, briefingMd, generatedAt), 'utf8');
   console.log(`✓  Written: ${path.relative(ROOT, briefingOut)}`);
 
-  // Write client dashboard
+  // Write client dashboard (with intelligence enrichment if available)
   const dashboardOut = path.join(OUT_DIR, 'live-client-command-center.html');
-  fs.writeFileSync(dashboardOut, buildClientDashboard(normalized, generatedAt), 'utf8');
+  fs.writeFileSync(dashboardOut, buildClientDashboard(normalized, generatedAt, intelligenceMap), 'utf8');
   console.log(`✓  Written: ${path.relative(ROOT, dashboardOut)}`);
 
   console.log('\n⚠️  These files contain live client data and are listed in .gitignore.');

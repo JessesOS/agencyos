@@ -37,23 +37,39 @@ loadEnv({ path: path.join(ROOT, '.env') });
 // ── Config ────────────────────────────────────────────────────────────────────
 
 const DRY_RUN = process.argv.includes('--dry-run');
-const NORMALIZED_PATH = path.join(ROOT, 'data', 'live', 'active-clients.normalized.json');
-const TASKS_PATH      = path.join(ROOT, 'sample-data', 'tasks.json');
-const RISKS_PATH      = path.join(ROOT, 'sample-data', 'client-risks.json');
-const OUTPUT_PATH     = path.join(ROOT, 'data', 'live', 'client-risk-briefing.output.md');
-const PREVIOUS_PATH   = path.join(ROOT, 'data', 'live', 'client-risk-briefing.previous.md');
+
+// Prefer the joined client intelligence file if it exists — it includes Meta campaign data.
+// Fall back to GHL-only normalized data if intelligence file hasn't been built yet.
+const INTELLIGENCE_PATH = path.join(ROOT, 'data', 'live', 'client-intelligence.normalized.json');
+const NORMALIZED_PATH   = path.join(ROOT, 'data', 'live', 'active-clients.normalized.json');
+const TASKS_PATH        = path.join(ROOT, 'sample-data', 'tasks.json');
+const RISKS_PATH        = path.join(ROOT, 'sample-data', 'client-risks.json');
+const OUTPUT_PATH       = path.join(ROOT, 'data', 'live', 'client-risk-briefing.output.md');
+const PREVIOUS_PATH     = path.join(ROOT, 'data', 'live', 'client-risk-briefing.previous.md');
 
 const MODEL = process.env.AGENT_MODEL || 'claude-sonnet-4-6';
 
 // ── Load Data ─────────────────────────────────────────────────────────────────
 
 function loadData() {
-  // Normalized clients (required)
-  if (!fs.existsSync(NORMALIZED_PATH)) {
-    console.error('❌ Normalized data not found. Run: npm run normalize');
+  // Prefer joined intelligence file (GHL + Meta); fall back to GHL-only
+  let normalized;
+  let dataSource;
+  if (fs.existsSync(INTELLIGENCE_PATH)) {
+    normalized = JSON.parse(fs.readFileSync(INTELLIGENCE_PATH, 'utf8'));
+    dataSource = 'intelligence';
+    // Intelligence file uses 'clients' array — normalise field for downstream use
+    // (active-clients uses 'clients' too, but intelligence has richer per-client structure)
+    console.log(`✓  Using client intelligence file (GHL + Meta joined)`);
+  } else if (fs.existsSync(NORMALIZED_PATH)) {
+    normalized = JSON.parse(fs.readFileSync(NORMALIZED_PATH, 'utf8'));
+    dataSource = 'ghl-only';
+    console.log(`   Client intelligence file not found — using GHL-only normalized data`);
+    console.log(`   Run: npm run meta:normalize && npm run intelligence:build`);
+  } else {
+    console.error('❌ No normalized data found. Run: npm run normalize');
     process.exit(1);
   }
-  const normalized = JSON.parse(fs.readFileSync(NORMALIZED_PATH, 'utf8'));
 
   // Tasks (optional context)
   const tasks = fs.existsSync(TASKS_PATH)
@@ -65,42 +81,77 @@ function loadData() {
     ? JSON.parse(fs.readFileSync(RISKS_PATH, 'utf8'))
     : null;
 
-  return { normalized, tasks, priorRisks };
+  return { normalized, dataSource, tasks, priorRisks };
 }
 
 // ── Build Prompt ──────────────────────────────────────────────────────────────
 
-function buildPrompt(normalized, tasks, priorRisks) {
-  const clients = normalized.clients || [];
-  const dataMode = normalized._meta?.data_mode || 'unknown';
-  const normalizedAt = normalized._meta?.normalized_at || 'unknown';
+function buildPrompt(normalized, dataSource, tasks, priorRisks) {
+  const clients    = normalized.clients || [];
+  const meta       = normalized._meta || {};
+  const dataMode   = meta.data_mode || meta.meta_data_mode || 'unknown';
+  const generatedAt = meta.generated_at || meta.normalized_at || 'unknown';
+
+  // Determine Meta data context for the prompt
+  const isIntelligence   = dataSource === 'intelligence';
+  const metaMatched      = isIntelligence ? (meta.meta_matched || 0) : 0;
+  const metaUnmatched    = isIntelligence ? (meta.meta_unmatched || 0) : 0;
+  const metaDataMode     = isIntelligence ? (meta.meta_data_mode || 'unknown') : 'not available';
+  const metaNote         = isIntelligence ? meta.meta_data_note : null;
 
   // Slim down client data for the prompt — only send what the agent needs
-  const clientSummaries = clients.map(c => ({
-    id: c.id,
-    name: c.name,
-    package: c.package,
-    mrr: c.mrr,
-    stage: c.stage,
-    owner: c.owner,
-    health_score: c.health_score,
-    health_score_basis: c.health_score_basis,
-    sentiment: c.sentiment,
-    main_blocker: c.main_blocker,
-    last_contact: c.last_contact,
-    days_since_contact: c.days_since_contact,
-    renewal_risk: c.renewal_risk,
-    contract_end_date: c.contract_end_date,
-    meta_cpl: c.meta_status?.cpl ?? null,
-    meta_target_cpl: c.meta_status?.target_cpl ?? null,
-    meta_leads_mtd: c.meta_status?.leads_mtd ?? null,
-    meta_alert: c.meta_status?.alert ?? null,
-    ghl_open_conversations: c.ghl_status?.open_conversations ?? null,
-    ghl_last_login_days: c.ghl_status?.last_ghl_login_days_ago ?? null,
-    notes: c.notes,
-    last_meeting_summary: c.last_meeting_summary,
-    data_confidence: c._meta?.confidence,
-  }));
+  const clientSummaries = clients.map(c => {
+    if (isIntelligence) {
+      // Intelligence record — includes joined Meta data
+      return {
+        id:                   c.client_id,
+        name:                 c.client_name,
+        package:              c.service_package,
+        mrr:                  c.mrr,
+        stage:                c.stage,
+        ghl_stage:            c.ghl_stage,
+        owner:                c.owner,
+        health_score:         c.health_score,
+        days_since_contact:   c.days_since_contact,
+        renewal_risk:         c.renewal_risk,
+        last_contact:         c.last_contact,
+        client_confidence:    c.client_confidence,
+        combined_risk_level:  c.combined_risk_level,
+        meta_matched:         c.meta_matched,
+        meta_data_mode:       c.meta_data_mode,
+        campaign_summary:     c.campaign_summary,
+        campaign_risk_flags:  c.campaign_risk_flags?.slice(0, 4) || [],
+        delivery_risk_flags:  c.delivery_risk_flags?.slice(0, 4) || [],
+        recommended_focus:    c.recommended_focus,
+        missing_data:         c.missing_data,
+      };
+    } else {
+      // GHL-only normalized record
+      return {
+        id:                   c.id,
+        name:                 c.name,
+        package:              c.package,
+        mrr:                  c.mrr,
+        stage:                c.stage,
+        owner:                c.owner,
+        health_score:         c.health_score,
+        health_score_basis:   c.health_score_basis,
+        sentiment:            c.sentiment,
+        main_blocker:         c.main_blocker,
+        last_contact:         c.last_contact,
+        days_since_contact:   c.days_since_contact,
+        renewal_risk:         c.renewal_risk,
+        contract_end_date:    c.contract_end_date,
+        meta_cpl:             c.meta_status?.cpl ?? null,
+        meta_target_cpl:      c.meta_status?.target_cpl ?? null,
+        meta_leads_mtd:       c.meta_status?.leads_mtd ?? null,
+        meta_alert:           c.meta_status?.alert ?? null,
+        notes:                c.notes,
+        last_meeting_summary: c.last_meeting_summary,
+        data_confidence:      c._meta?.confidence,
+      };
+    }
+  });
 
   // Open tasks summary (only critical and high priority)
   const urgentTasks = tasks?.tasks?.filter(t =>
@@ -133,11 +184,16 @@ GUARDRAILS (non-negotiable):
 
 OUTPUT FORMAT: Markdown. 8 required sections in order. Do not skip any section. Do not add sections not specified.`;
 
-  const userPrompt = `Today is ${new Date().toISOString().split('T')[0]}.
-Data mode: ${dataMode}
-Data normalized at: ${normalizedAt}
+  const metaContext = isIntelligence
+    ? `Meta Ads data: ${metaDataMode} mode · ${metaMatched} client(s) matched · ${metaUnmatched} unmatched${metaNote ? ' · NOTE: ' + metaNote : ''}`
+    : `Meta Ads data: not available in this dataset — GHL signals only`;
 
-NORMALIZED CLIENT DATA:
+  const userPrompt = `Today is ${new Date().toISOString().split('T')[0]}.
+Data source: ${isIntelligence ? 'client-intelligence.normalized.json (GHL + Meta joined)' : 'active-clients.normalized.json (GHL only)'}
+Data generated at: ${generatedAt}
+${metaContext}
+
+CLIENT DATA (${isIntelligence ? 'intelligence records — includes campaign_summary and risk flags from both GHL and Meta' : 'GHL normalized records'}):
 \`\`\`json
 ${JSON.stringify(clientSummaries, null, 2)}
 \`\`\`
@@ -270,13 +326,13 @@ async function main() {
   console.log(`   Model:  ${MODEL}`);
   console.log(`   Output: ${path.relative(ROOT, OUTPUT_PATH)}\n`);
 
-  const { normalized, tasks, priorRisks } = loadData();
+  const { normalized, dataSource, tasks, priorRisks } = loadData();
   const clientCount = normalized.clients?.length || 0;
-  console.log(`✓  Loaded ${clientCount} normalized client records`);
+  console.log(`✓  Loaded ${clientCount} client records (${dataSource})`);
   if (tasks) console.log(`✓  Loaded ${tasks.tasks?.length || 0} open tasks`);
   if (priorRisks) console.log(`✓  Loaded prior risk register (${priorRisks.risks?.length || 0} entries)`);
 
-  const { systemPrompt, userPrompt } = buildPrompt(normalized, tasks, priorRisks);
+  const { systemPrompt, userPrompt } = buildPrompt(normalized, dataSource, tasks, priorRisks);
 
   if (DRY_RUN) {
     console.log('\n── DRY RUN — Prompt only (no API call) ─────────────────────────\n');
