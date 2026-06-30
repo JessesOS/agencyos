@@ -227,6 +227,32 @@ npm run briefing           # run Client Risk Agent (requires ANTHROPIC_API_KEY i
 **Interface:**
 - `app/live-data-status.html` — data source health, normalization stats, quality checks, integration roadmap
 
+### Sprint 5A — GHL Read-Only Data Pipe (Completed)
+*Goal: Build a real GHL data pipe using the official Private Integration Token. No browser token scraping, no internal APIs, no writebacks.*
+
+**Setup documentation:**
+- `docs/ghl-readonly-setup.md` — how to find Location ID, create a Private Integration Token, select read-only scopes, place secrets in .env, test connection, and troubleshoot
+
+**Scripts:**
+- `scripts/test-ghl-connection.js` — validates credentials with a single lightweight GET request; never prints the token (`npm run ghl:test`)
+- `scripts/fetch-ghl-pipeline.js` — fetches all open opportunities via `GET /opportunities/search`, resolves stage names via `GET /opportunities/pipelines`, writes `data/live/ghl-pipeline.raw.live.json` (`npm run ghl:fetch`)
+
+**Normalizer updates:**
+- `scripts/normalize-ghl-pipeline.js` — now supports live API format: detects whether input is example-file format (flat `custom_fields` object) or real API format (camelCase + `customFields` array), converts automatically; `live` mode reads `ghl-pipeline.raw.live.json`
+
+**Security:**
+- `.env.example` updated: `GHL_API_KEY`/`GHL_AGENCY_ID` replaced with `GHL_LOCATION_ID`/`GHL_PRIVATE_INTEGRATION_TOKEN`
+- `.gitignore` updated: `*.raw.live.json` added (raw live fetch output stays local only)
+- All fetch scripts use HTTP GET only — no write requests ever
+
+**Full pipeline when configured:**
+```bash
+npm run ghl:test    # verify token (safe)
+npm run ghl:fetch   # pull live data from GHL
+npm run normalize   # transform into AgencyOS schema (set DATA_MODE=live in .env)
+npm run briefing    # generate Client Risk Briefing
+```
+
 ### Sprint 5B — Operational Briefing System (Completed)
 *Goal: Turn the Client Risk Agent output into a proper operational system with a briefing viewer, operating standards, and quality controls.*
 
@@ -267,11 +293,13 @@ npm run briefing           # run Client Risk Agent (requires ANTHROPIC_API_KEY i
 
 ## Next Recommended Sprint (Sprint 6)
 
-**Theme: SOPs + GHL API Live Pull**
+**Theme: SOPs + Daily Review Interface**
 
-1. **Client onboarding SOP** — day-by-day checklist from contract signed to campaign live, runnable by any team member without Jesse
-2. **Monthly reporting SOP** — step-by-step report generation, CS-ready
-3. **GHL API connection pilot** — build `scripts/fetch-ghl.js` with read-only OAuth; connect Breezy Air sub-account first; normalization pipeline stays identical
+Sprint 5A delivered the GHL live pipe — it just needs credentials in `.env` to activate. Sprint 6 should focus on operational depth.
+
+1. **Configure GHL live pipe** — place `GHL_LOCATION_ID` and `GHL_PRIVATE_INTEGRATION_TOKEN` in `.env`, run `npm run ghl:test`, then `npm run ghl:fetch` — the rest of the pipeline is already built
+2. **Client onboarding SOP** — day-by-day checklist from contract signed to campaign live, runnable by any team member without Jesse
+3. **Monthly reporting SOP** — step-by-step report generation, CS-ready
 4. **`app/daily-review.html`** — interactive daily checklist with priority capture, EOD log, and decision tracker
 5. **Database reactivation playbook** — end-to-end process doc for this high-value one-time offer
 
@@ -302,6 +330,10 @@ agency-os/
 ├── data/live/                   — normalized data + agent outputs (mostly gitignored)
 │   └── *.example.*              — safe example files (committed)
 ├── scripts/                     — data pipeline + agent runtime scripts
+│   ├── test-ghl-connection.js   — Sprint 5A: validate GHL credentials
+│   ├── fetch-ghl-pipeline.js    — Sprint 5A: pull live GHL opportunity data
+│   ├── normalize-ghl-pipeline.js— transform raw GHL data → AgencyOS schema
+│   └── run-client-risk-briefing.js — Client Risk Agent runtime
 └── sample-data/                 — mock data for demos
 ```
 

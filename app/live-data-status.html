@@ -268,15 +268,16 @@
         </div>
       </div>
 
-      <div class="source-card no-data">
+      <div class="source-card no-data" id="ghl-pipe-card">
         <div class="source-header">
-          <span class="source-name">GHL API (Live)</span>
-          <span class="source-status offline">Not Connected</span>
+          <span class="source-name">GHL Live Pipe</span>
+          <span class="source-status offline" id="ghl-pipe-status">Not Configured</span>
         </div>
         <div class="source-detail">
-          <strong>Phase 2 integration</strong>
-          <p>Requires GHL_API_KEY + GHL_AGENCY_ID in .env</p>
-          <p style="margin-top:6px; color: var(--muted); font-size:11px;">OAuth 2.0 · Read-only scopes only</p>
+          <strong>Private Integration Token (read-only)</strong>
+          <p>Requires <code style="font-size:11px;color:var(--green)">GHL_LOCATION_ID</code> + <code style="font-size:11px;color:var(--green)">GHL_PRIVATE_INTEGRATION_TOKEN</code> in .env</p>
+          <p style="margin-top:4px; color: var(--muted); font-size:11px;">Scopes: opportunities.readonly · pipeline.readonly</p>
+          <p style="margin-top:4px; font-size:11px; color:var(--yellow)">⚠ GET requests only — no writebacks · See docs/ghl-readonly-setup.md</p>
         </div>
       </div>
 
@@ -442,55 +443,80 @@
       </div>
     </div>
 
-    <!-- How to run -->
-    <div class="section-title">How to Run</div>
-    <div class="run-card">
-      <h3>Pipeline Commands</h3>
+    <!-- GHL Read-Only Pipe Status -->
+    <div class="section-title">GHL Read-Only Pipe — Sprint 5A</div>
+    <div class="run-card" style="margin-bottom:28px;">
+      <h3 style="display:flex;align-items:center;gap:10px;">
+        GHL Private Integration
+        <span style="font-size:11px;font-weight:600;padding:2px 10px;border-radius:10px;background:rgba(251,191,36,0.12);color:var(--yellow);border:1px solid rgba(251,191,36,0.25);">Not Configured</span>
+        <span style="font-size:11px;font-weight:600;padding:2px 10px;border-radius:10px;background:rgba(124,106,247,0.12);color:var(--accent);border:1px solid rgba(124,106,247,0.25);">🔒 Read-Only</span>
+        <span style="font-size:11px;font-weight:600;padding:2px 10px;border-radius:10px;background:rgba(52,211,153,0.08);color:var(--green);border:1px solid rgba(52,211,153,0.2);">No Writeback</span>
+      </h3>
+      <p style="font-size:12px;color:var(--muted);margin:10px 0 14px;">Place <code style="color:var(--green)">GHL_LOCATION_ID</code> and <code style="color:var(--green)">GHL_PRIVATE_INTEGRATION_TOKEN</code> in <code style="color:var(--green)">.env</code> to activate. See <a href="../docs/ghl-readonly-setup.md" style="color:var(--accent)">docs/ghl-readonly-setup.md</a> for setup instructions.</p>
       <div class="code-block">
-        <div class="comment"># Prerequisites: node >=18, npm install, .env with ANTHROPIC_API_KEY</div>
+        <div class="comment"># Step 1: Verify credentials (safe — prints no secrets)</div>
+        <div><span class="cmd">npm run ghl:test</span></div>
         <br>
-        <div class="comment"># Step 1: Normalize raw GHL export data</div>
+        <div class="comment"># Step 2: Fetch live opportunity data from GHL (GET only)</div>
+        <div><span class="cmd">npm run ghl:fetch</span></div>
+        <div class="output"># → Writes: data/live/ghl-pipeline.raw.live.json (gitignored)</div>
+        <br>
+        <div class="comment"># Step 3: Normalize into AgencyOS schema (set DATA_MODE=live in .env)</div>
         <div><span class="cmd">npm run normalize</span></div>
+        <div class="output"># → Writes: data/live/active-clients.normalized.json (gitignored)</div>
+        <br>
+        <div class="comment"># Step 4: Generate Client Risk Briefing</div>
+        <div><span class="cmd">npm run briefing</span></div>
+        <div class="output"># → Writes: data/live/client-risk-briefing.output.md (gitignored)</div>
+      </div>
+      <p style="font-size:11px;color:var(--muted);margin-top:10px;">All fetch scripts use HTTP GET only. No records are created, updated, or deleted in GHL. Raw and normalized output files are gitignored — they stay on your machine only.</p>
+    </div>
+
+    <!-- How to run (mock/example mode) -->
+    <div class="section-title">How to Run (Mock / Example Mode)</div>
+    <div class="run-card">
+      <h3>Without GHL credentials — use example data</h3>
+      <div class="code-block">
+        <div class="comment"># Normalize example data (no credentials needed)</div>
+        <div><span class="cmd">npm run normalize</span></div>
+        <div class="output"># → Reads: data/live/raw-ghl-pipeline.example.json</div>
         <div class="output"># → Writes: data/live/active-clients.normalized.json</div>
         <br>
-        <div class="comment"># Step 2: Run the Client Risk Agent (requires ANTHROPIC_API_KEY)</div>
-        <div><span class="cmd">npm run risk-briefing</span></div>
+        <div class="comment"># Run briefing agent (requires ANTHROPIC_API_KEY)</div>
+        <div><span class="cmd">npm run briefing</span></div>
         <div class="output"># → Writes: data/live/client-risk-briefing.output.md</div>
         <br>
-        <div class="comment"># Dry run (see the prompt without calling the API)</div>
-        <div><span class="cmd">npm run risk-briefing <span class="flag">-- --dry-run</span></span></div>
-        <br>
-        <div class="comment"># Check what the normalize script produces</div>
-        <div><span class="cmd">npm run status</span></div>
+        <div class="comment"># Preview prompt without API call</div>
+        <div><span class="cmd">npm run briefing <span class="flag">-- --dry-run</span></span></div>
       </div>
-      <p style="font-size:12px; color:var(--muted)">After running, open <code style="color:var(--green)">data/live/client-risk-briefing.output.md</code> in any Markdown viewer. All outputs are local files — nothing is sent, nothing is updated in live systems.</p>
+      <p style="font-size:12px; color:var(--muted)">All outputs are local files. Nothing is sent. Nothing is updated in live systems.</p>
     </div>
 
     <!-- Next integration steps -->
-    <div class="section-title">Next Integration Steps</div>
+    <div class="section-title">Integration Roadmap</div>
     <div class="steps-grid">
       <div class="step-card">
-        <div class="step-num">Phase 1 — Now</div>
-        <div class="step-title">Manual Export Normalization</div>
-        <div class="step-desc">Export GHL pipeline to JSON → drop in data/live/ → run normalize → run risk briefing. Fully functional. No API keys needed beyond Anthropic.</div>
-        <span class="step-tag ready">✓ Ready</span>
+        <div class="step-num">Phase 1 — Complete</div>
+        <div class="step-title">Manual Export + Normalization</div>
+        <div class="step-desc">GHL JSON export → normalize → briefing. Works with example data. No live credentials needed.</div>
+        <span class="step-tag ready">✓ Done</span>
       </div>
       <div class="step-card">
-        <div class="step-num">Phase 2 — 30 days</div>
-        <div class="step-title">GHL API Live Pull</div>
-        <div class="step-desc">Build fetch-ghl.js with read-only OAuth scopes. Replace the manual export with a scheduled API pull. Normalization pipeline stays identical.</div>
-        <span class="step-tag planned">Planned</span>
+        <div class="step-num">Phase 2 — Ready to Configure</div>
+        <div class="step-title">GHL Live Pipe (Private Integration)</div>
+        <div class="step-desc">Add GHL_LOCATION_ID + GHL_PRIVATE_INTEGRATION_TOKEN to .env. Run ghl:test → ghl:fetch → normalize → briefing. Read-only. GET requests only.</div>
+        <span class="step-tag planned">Configure in .env</span>
       </div>
       <div class="step-card">
-        <div class="step-num">Phase 3 — 60 days</div>
-        <div class="step-title">Meta Ads Integration</div>
-        <div class="step-desc">Pull CPL, spend, frequency, and lead volume directly from Meta Marketing API. Currently ingested from the GHL export custom fields.</div>
-        <span class="step-tag planned">Planned</span>
+        <div class="step-num">Phase 3 — Future</div>
+        <div class="step-title">Meta Ads Live Pull</div>
+        <div class="step-desc">CPL, spend, frequency, and lead volume from Meta Marketing API. Separate fetch script. Joins with normalized client records.</div>
+        <span class="step-tag future">Future</span>
       </div>
       <div class="step-card">
-        <div class="step-num">Phase 4 — 90 days</div>
-        <div class="step-title">Scheduled Agent Runs</div>
-        <div class="step-desc">Cron job or GitHub Actions runs normalize + risk-briefing at 6am AEST daily. Output written to file. Jesse reads it in morning review. No auto-actions.</div>
+        <div class="step-num">Phase 4 — Future</div>
+        <div class="step-title">Scheduled Daily Runs</div>
+        <div class="step-desc">Cron or GitHub Actions runs ghl:fetch → normalize → briefing at 6am AEST. Output is a local file. Jesse reads it. No auto-actions.</div>
         <span class="step-tag future">Future</span>
       </div>
     </div>

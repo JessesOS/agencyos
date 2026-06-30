@@ -14,9 +14,10 @@
  *
  * Data mode:
  *   Set DATA_MODE in .env to control which input is used:
- *   - mock    → uses sample-data/clients.json (no transformation)
- *   - manual  → reads --input file or data/live/raw-ghl-pipeline.json
- *   - semi-live / live → same as manual (fetch step runs separately)
+ *   - mock      → uses sample-data/clients.json (no transformation, for demos)
+ *   - manual    → reads --input file or data/live/raw-ghl-pipeline.example.json
+ *   - semi-live → reads data/live/raw-ghl-pipeline.example.json (manual export)
+ *   - live      → reads data/live/ghl-pipeline.raw.live.json (from npm run ghl:fetch)
  *
  * READ-ONLY: This script never writes to GHL or any live system.
  * It only reads an input file and writes a local output file.
@@ -38,10 +39,10 @@ const inputFlagIndex = process.argv.indexOf('--input');
 const customInput = inputFlagIndex !== -1 ? process.argv[inputFlagIndex + 1] : null;
 
 const INPUT_PATHS = {
-  mock:      path.join(ROOT, 'sample-data', 'clients.json'),
-  manual:    customInput || path.join(ROOT, 'data', 'live', 'raw-ghl-pipeline.example.json'),
-  'semi-live': customInput || path.join(ROOT, 'data', 'live', 'raw-ghl-pipeline.json'),
-  live:      customInput || path.join(ROOT, 'data', 'live', 'raw-ghl-pipeline.json'),
+  mock:        path.join(ROOT, 'sample-data', 'clients.json'),
+  manual:      customInput || path.join(ROOT, 'data', 'live', 'raw-ghl-pipeline.example.json'),
+  'semi-live': customInput || path.join(ROOT, 'data', 'live', 'raw-ghl-pipeline.example.json'),
+  live:        customInput || path.join(ROOT, 'data', 'live', 'ghl-pipeline.raw.live.json'),
 };
 
 const OUTPUT_PATH = path.join(ROOT, 'data', 'live', 'active-clients.normalized.json');
@@ -366,6 +367,68 @@ function countUpcomingAppointments(appointments) {
   }).length;
 }
 
+// ── Live API format converter ─────────────────────────────────────────────────
+// The real GHL API (/opportunities/search) returns a different shape from the
+// example export file. Key differences:
+//   - camelCase fields (monetaryValue, pipelineStageId, assignedTo, lastActivityAt)
+//   - customFields is an ARRAY of {id, key, field_value} objects, not a flat object
+//   - stage_name must be resolved from the _resolved helper added by fetch-ghl-pipeline.js
+//   - No embedded meta_campaign_data (Meta data is a separate API — Phase 3)
+//
+// This function converts the live API shape into the export format expected by
+// normalizeFromGHLExport(), so the rest of the pipeline stays unchanged.
+
+function convertLiveApiToExportFormat(liveData) {
+  const opportunities = liveData.opportunities || [];
+  const fetchedAt = liveData._fetched_at || new Date().toISOString();
+
+  const converted = opportunities.map(opp => {
+    // Convert customFields array → flat object (keyed by field key)
+    const customFields = {};
+    for (const field of (opp.customFields || [])) {
+      if (field.key) {
+        customFields[field.key] = field.field_value ?? null;
+      }
+    }
+
+    // Use the resolved stage name added by the fetch script, or fall back to the ID
+    const stageName = opp._resolved?.stage_name || opp.pipelineStageId || null;
+
+    return {
+      id: opp.id,
+      name: opp.name || '',
+      contact_id: opp.contact?.id || null,
+      contact_name: opp.contact?.name || null,
+      contact_email: opp.contact?.email || null,
+      contact_phone: opp.contact?.phone || null,
+      pipeline_id: opp.pipelineId || null,
+      pipeline_name: opp._resolved?.pipeline_name || null,
+      stage_id: opp.pipelineStageId || null,
+      stage_name: stageName,
+      status: opp.status || 'open',
+      monetary_value: opp.monetaryValue || null,
+      assigned_to: opp.assignedTo || null,
+      created_at: opp.createdAt || null,
+      updated_at: opp.updatedAt || null,
+      last_activity_at: opp.lastActivityAt || null,
+      close_date: opp.closeDate || null,
+      tags: opp.tags || [],
+      custom_fields: customFields,
+      notes: opp.notes || [],
+      appointments: opp.appointments || [],
+    };
+  });
+
+  return {
+    _source: 'ghl_live_api',
+    _fetched_at: fetchedAt,
+    _location_id: liveData._location_id,
+    opportunities: converted,
+    // Meta campaign data is not available via GHL API — must come from Meta API (Phase 3)
+    meta_campaign_data: [],
+  };
+}
+
 // ── Main ──────────────────────────────────────────────────────────────────────
 
 function main() {
@@ -394,22 +457,14 @@ function main() {
     // Mock mode: sample-data/clients.json — already in AgencyOS format
     normalized = normalizeFromMockData(raw);
     console.log(`✓  Normalized ${normalized.length} records from mock data`);
+  } else if (DATA_MODE === 'live' && raw._source === 'ghl_private_integration_api') {
+    // Live mode: output from scripts/fetch-ghl-pipeline.js (real GHL API format)
+    // The live API returns camelCase fields and custom fields as an array.
+    const liveRaw = convertLiveApiToExportFormat(raw);
+    normalized = normalizeFromGHLExport(liveRaw);
+    console.log(`✓  Normalized ${normalized.length} records from GHL live API`);
   } else {
-    // Manual / semi-live / live: GHL export format
-    // ─────────────────────────────────────────────────────────────────────────
-    // FUTURE GHL API INTEGRATION POINT:
-    // In Phase 2, replace the file read above with:
-    //
-    //   import { fetchGHLPipeline } from './fetch-ghl.js';
-    //   const raw = await fetchGHLPipeline({
-    //     apiKey: process.env.GHL_API_KEY,
-    //     locationId: process.env.GHL_AGENCY_ID,
-    //   });
-    //
-    // The raw object structure matches the example file format.
-    // Everything below this point remains the same.
-    // ─────────────────────────────────────────────────────────────────────────
-
+    // Manual / semi-live: GHL example export format (flat custom_fields object)
     normalized = normalizeFromGHLExport(raw);
     console.log(`✓  Normalized ${normalized.length} records from GHL export`);
   }
@@ -443,7 +498,7 @@ function main() {
     c.health_score !== null && c.health_score < 50
   ).length;
   if (atRisk > 0) {
-    console.log(`\n⚠️  At-risk clients detected: ${atRisk} — run 'npm run risk-briefing' to generate a briefing`);
+    console.log(`\n⚠️  At-risk clients detected: ${atRisk} — run 'npm run briefing' to generate a briefing`);
   }
 
   console.log(`\n✅ Normalization complete.\n`);

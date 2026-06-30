@@ -8,9 +8,10 @@ config/google-service-account.json
 config/*.key.json
 
 # Live data (may contain real client data)
-# Keep example files; ignore real synced files
+# Keep example files; ignore real synced/output files
 data/live/*.normalized.json
 data/live/*.live.json
+data/live/*.raw.live.json
 !data/live/*.example.json
 !data/live/*.example.md
 
@@ -26,3 +27,4 @@ npm-debug.log*
 .idea/
 *.swp
 data/live/*.output.md
+data/live/*.previous.md

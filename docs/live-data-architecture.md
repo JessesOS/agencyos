@@ -106,28 +106,47 @@ AgencyOS operates in one of four data modes, set in `.env` as `DATA_MODE`:
 
 ## How Raw Data Enters the System
 
-### Phase 1 (Current): Manual Drop
+### Phase 1 (Complete): Manual Drop
 
-1. Export data from GHL (CSV or JSON from a contact/opportunity export)
-2. Export data from Google Sheets (if used for tracking)
-3. Drop file into `data/live/` folder
-4. Run `npm run normalize` — script reads the file, normalizes it, outputs to `active-clients.normalized.json`
+1. Export data from GHL (JSON from a contact/opportunity export)
+2. Drop file into `data/live/` folder as `raw-ghl-pipeline.example.json`
+3. Run `npm run normalize` — script reads the file, normalizes it, outputs `active-clients.normalized.json`
+4. Run `npm run briefing` — agent reads normalized data, writes risk briefing
 
-No API connection required. No credentials required. Runs locally.
+No API connection required. No credentials required beyond Anthropic. Fully functional.
 
-### Phase 2 (Next): GHL API Polling
+### Phase 2 (Ready to Configure): GHL Private Integration Pipe
 
-1. `scripts/fetch-ghl.js` — authenticates with GHL API using `GHL_API_KEY` from `.env`
-2. Fetches contacts, opportunities, conversations, and automation status per sub-account
-3. Writes raw response to `data/live/raw-ghl-pipeline.json`
-4. `scripts/normalize-ghl-pipeline.js` runs automatically after fetch
-5. Outputs updated `data/live/active-clients.normalized.json`
+This is now built. Setup requires placing two values in `.env` — no code changes needed.
 
-Can be scheduled (cron, GitHub Actions, or a local cron job). Runs read-only.
+```
+GHL_LOCATION_ID=your_location_id_here
+GHL_PRIVATE_INTEGRATION_TOKEN=your_private_integration_token_here
+DATA_MODE=live
+```
 
-### Phase 3 (Future): Meta API
+**Pipeline:**
 
-Same pattern as Phase 2 but for campaign performance data.
+```bash
+npm run ghl:test     # verify token and location ID (no secrets printed)
+npm run ghl:fetch    # GET /opportunities/search — writes ghl-pipeline.raw.live.json
+npm run normalize    # transforms raw → active-clients.normalized.json
+npm run briefing     # agent reads normalized → writes client-risk-briefing.output.md
+```
+
+**Key design decisions:**
+- Uses GHL **Private Integration Token** — the official mechanism for sub-account integrations
+- **Read-only scopes only**: `opportunities.readonly`, `opportunities/pipeline.readonly`
+- HTTP GET requests only — no POST, PUT, PATCH, or DELETE ever executed
+- Raw output (`ghl-pipeline.raw.live.json`) is gitignored — stays local, may contain real client data
+- Normalizer auto-detects live API format vs example export format (camelCase + array custom fields vs flat object)
+- Meta campaign data is **not** available via GHL API — joins at null until Phase 3
+
+See `docs/ghl-readonly-setup.md` for full setup, scope selection, troubleshooting, and security rules.
+
+### Phase 3 (Future): Meta Ads API
+
+Same pattern as Phase 2 but for campaign performance data (CPL, spend, frequency, leads MTD). Fetch script will write `meta-campaigns.raw.live.json`. Normalizer joins with client records on `meta_campaign_id`. Meta data is currently embedded in GHL custom fields in the example data — Phase 3 replaces that with a live pull.
 
 ---
 
