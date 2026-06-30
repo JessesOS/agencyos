@@ -356,7 +356,61 @@ open app/generated/live-client-command-center.html
 
 ---
 
-## Next Recommended Sprint (Sprint 7)
+### Sprint 7 — Daily Operating Run Command (Completed)
+*Goal: Collapse the full AgencyOS live loop into a single morning command.*
+
+**New script:**
+- `scripts/run-daily-agencyos.js` — runs the full 5-step sequence, prints a structured summary, opens generated pages in browser automatically (macOS)
+
+**Sequence run by `npm run daily`:**
+1. Test GHL connection
+2. Fetch GHL Active Clients Pipeline (local pipeline filter via stage lookup)
+3. Normalize data (`DATA_MODE=live`)
+4. Generate Client Risk Briefing (Claude API)
+5. Build live HTML preview pages → opens automatically
+
+**Output format:**
+```
+═══════════════════════════════════════════════════════
+  AgencyOS — Daily Operating Run
+  Tuesday, 1 July 2026 at 08:14 am AEST
+═══════════════════════════════════════════════════════
+
+  Step 1/5  GHL Connection Test
+  ✓  GHL connection verified
+
+  Step 2/5  Fetch GHL Active Clients Pipeline
+  ✓  Live data fetched
+     Included: 8 (active pipeline)  |  Excluded: 4
+
+  Step 3/5  Normalize Data
+  ✓  8 active client(s) normalized
+
+  Step 4/5  Generate Client Risk Briefing
+  ✓  Briefing generated
+
+  Step 5/5  Build Live Preview Pages
+  ✓  Live preview pages generated
+
+  ⚠  HUMAN REVIEW REQUIRED
+  No actions have been taken in GHL, Meta, or any live system.
+```
+
+**New documentation:**
+- `docs/daily-agencyos-ritual.md` — full operating ritual: when to run, what to review, what decisions it supports, what it does not do, human approval rules, morning/day/EOD rhythm
+
+**Interface updates:**
+- `app/demo.html` — Daily AgencyOS Ritual card (Sprint 7 badge)
+- `app/briefings.html` — live UI panel updated: `npm run daily` is now the primary command
+
+**package.json:**
+```bash
+npm run daily   # full daily operating loop
+```
+
+---
+
+## Next Recommended Sprint (Sprint 8)
 
 **Theme: SOPs + Daily Review Interface**
 
