@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Briefings — AgencyOS</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --surface3: #2a2f48;
+      --border: #2d3150;
+      --text: #e2e8f0;
+      --muted: #8892b0;
+      --accent: #7c6af7;
+      --green: #34d399;
+      --yellow: #fbbf24;
+      --red: #f87171;
+      --blue: #60a5fa;
+      --orange: #fb923c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.6; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 220px; position: fixed; top: 0; left: 0; height: 100vh;
+      background: var(--surface); border-right: 1px solid var(--border);
+      padding: 24px 16px; overflow-y: auto; z-index: 100;
+      display: flex; flex-direction: column;
+    }
+    .logo { font-size: 15px; font-weight: 700; color: var(--accent); margin-bottom: 28px; }
+    .logo span { color: var(--muted); font-weight: 400; }
+    .sidebar h6 { font-size: 10px; font-weight: 600; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; margin: 20px 0 8px; }
+    .sidebar a { display: block; padding: 6px 10px; color: var(--text); text-decoration: none; border-radius: 6px; font-size: 13px; margin-bottom: 2px; transition: background 0.15s; }
+    .sidebar a:hover { background: var(--surface2); }
+    .sidebar a.active { background: var(--surface2); color: var(--accent); }
+
+    /* ── Main ── */
+    .main { margin-left: 220px; padding: 32px 40px; max-width: 1080px; }
+
+    .page-header { margin-bottom: 28px; }
+    .page-header h1 { font-size: 22px; font-weight: 700; margin-bottom: 4px; }
+    .page-header p { color: var(--muted); font-size: 13px; }
+
+    /* ── Status strip ── */
+    .status-strip {
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+      margin-bottom: 24px;
+    }
+    .status-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 14px 16px;
+    }
+    .status-card .val { font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+    .status-card .lbl { font-size: 11px; color: var(--muted); }
+
+    /* ── Metadata bar ── */
+    .meta-bar {
+      display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px 16px; margin-bottom: 20px;
+      font-size: 12px;
+    }
+    .meta-bar .meta-item { color: var(--muted); }
+    .meta-bar .meta-item strong { color: var(--text); }
+    .meta-bar .divider { color: var(--border); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 3px 10px; border-radius: 12px; font-size: 11px; font-weight: 600;
+    }
+    .badge-mock { background: rgba(251,191,36,0.12); color: var(--yellow); border: 1px solid rgba(251,191,36,0.25); }
+    .badge-live { background: rgba(52,211,153,0.12); color: var(--green); border: 1px solid rgba(52,211,153,0.25); }
+    .badge-readonly { background: rgba(124,106,247,0.12); color: var(--accent); border: 1px solid rgba(124,106,247,0.25); text-transform: uppercase; letter-spacing: 0.05em; }
+    .badge-example { background: rgba(96,165,250,0.12); color: var(--blue); border: 1px solid rgba(96,165,250,0.25); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; display: inline-block; }
+
+    /* ── Approval banner ── */
+    .approval-banner {
+      display: flex; align-items: flex-start; gap: 12px;
+      background: rgba(251,191,36,0.06); border: 1px solid rgba(251,191,36,0.3);
+      border-radius: 10px; padding: 14px 16px; margin-bottom: 24px;
+    }
+    .approval-banner .icon { font-size: 18px; flex-shrink: 0; }
+    .approval-banner strong { font-size: 13px; display: block; margin-bottom: 2px; color: var(--yellow); }
+    .approval-banner p { font-size: 12px; color: var(--muted); }
+
+    /* ── Section titles ── */
+    .section-label {
+      font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+      text-transform: uppercase; color: var(--muted); margin-bottom: 12px;
+    }
+
+    /* ── Briefing content ── */
+    .briefing-wrapper { margin-bottom: 32px; }
+    .briefing-example-note {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(96,165,250,0.06); border: 1px solid rgba(96,165,250,0.2);
+      border-radius: 8px; padding: 10px 14px; margin-bottom: 16px; font-size: 12px; color: var(--muted);
+    }
+    .briefing-example-note strong { color: var(--blue); }
+
+    .briefing-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden;
+    }
+    .briefing-header {
+      padding: 18px 20px 14px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .briefing-header h2 { font-size: 16px; font-weight: 700; }
+    .briefing-header .date-badge { font-size: 12px; color: var(--muted); }
+
+    .briefing-summary {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      background: var(--surface2); font-size: 13px; line-height: 1.7; color: var(--text);
+    }
+    .mrr-risk { color: var(--red); font-weight: 600; }
+
+    /* ── Risk blocks ── */
+    .risk-section { padding: 16px 20px; border-bottom: 1px solid var(--border); }
+    .risk-section-title { font-size: 13px; font-weight: 700; margin-bottom: 12px; display: flex; align-items: center; gap: 8px; }
+
+    .risk-client {
+      background: var(--surface2); border-radius: 8px; padding: 14px 16px;
+      margin-bottom: 10px; border-left: 3px solid transparent;
+    }
+    .risk-client.critical { border-left-color: var(--red); }
+    .risk-client.high { border-left-color: var(--orange); }
+    .risk-client.watch { border-left-color: var(--yellow); }
+
+    .risk-client-header { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+    .risk-client-name { font-size: 14px; font-weight: 700; }
+    .risk-client-meta { font-size: 12px; color: var(--muted); }
+    .risk-chip {
+      font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px;
+      text-transform: uppercase; letter-spacing: 0.05em;
+    }
+    .chip-red { background: rgba(248,113,113,0.15); color: var(--red); }
+    .chip-orange { background: rgba(251,146,60,0.15); color: var(--orange); }
+    .chip-yellow { background: rgba(251,191,36,0.15); color: var(--yellow); }
+
+    .risk-signals { font-size: 12px; color: var(--muted); margin-bottom: 8px; line-height: 1.6; }
+    .risk-signals strong { color: var(--text); }
+
+    .risk-action {
+      font-size: 12px; padding: 8px 12px; border-radius: 6px;
+      background: rgba(124,106,247,0.08); border: 1px solid rgba(124,106,247,0.2);
+      margin-bottom: 8px;
+    }
+    .risk-action strong { color: var(--accent); }
+
+    .draft-message {
+      font-size: 12px; padding: 10px 12px; border-radius: 6px;
+      background: rgba(251,191,36,0.05); border: 1px solid rgba(251,191,36,0.25);
+    }
+    .draft-label { font-size: 10px; font-weight: 700; color: var(--yellow); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; display: block; }
+    .draft-message p { color: var(--muted); line-height: 1.6; }
+
+    /* ── Watch + healthy ── */
+    .watch-item {
+      background: var(--surface2); border-radius: 8px; padding: 10px 14px;
+      margin-bottom: 8px; border-left: 3px solid var(--yellow); font-size: 13px;
+    }
+    .watch-item strong { color: var(--text); }
+    .watch-item span { color: var(--muted); font-size: 12px; }
+
+    .healthy-row {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    }
+    .healthy-card {
+      background: var(--surface2); border-radius: 8px; padding: 12px 14px;
+      border-left: 3px solid var(--green);
+    }
+    .healthy-name { font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+    .healthy-score { font-size: 18px; font-weight: 700; color: var(--green); margin-bottom: 4px; }
+    .healthy-note { font-size: 11px; color: var(--muted); line-height: 1.5; }
+    .expansion-flag { color: var(--blue); font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 4px; display: block; }
+
+    /* ── Patterns ── */
+    .pattern-card {
+      background: var(--surface2); border-radius: 8px; padding: 12px 14px;
+      margin-bottom: 8px; font-size: 13px; line-height: 1.6;
+    }
+    .pattern-card strong { color: var(--text); display: block; margin-bottom: 2px; }
+    .pattern-card p { color: var(--muted); }
+
+    /* ── Actions table ── */
+    .actions-table {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+    }
+    .actions-table th {
+      text-align: left; padding: 8px 12px; color: var(--muted);
+      font-size: 10px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+      border-bottom: 1px solid var(--border);
+    }
+    .actions-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    .actions-table tr:last-child td { border-bottom: none; }
+    .actions-table tr:hover td { background: var(--surface3); }
+
+    /* ── Data quality ── */
+    .quality-item {
+      display: flex; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border);
+      font-size: 12px; align-items: flex-start;
+    }
+    .quality-item:last-child { border-bottom: none; }
+    .quality-item .qi-icon { flex-shrink: 0; width: 18px; }
+    .quality-item .qi-text { color: var(--muted); }
+    .quality-item .qi-text strong { color: var(--text); }
+
+    /* ── Footer of briefing ── */
+    .briefing-footer {
+      padding: 12px 20px; border-top: 1px solid var(--border);
+      font-size: 11px; color: var(--muted); background: var(--surface2);
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+
+    /* ── Sidebar links ── */
+    .links-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 32px; }
+    .link-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 8px; padding: 12px 14px; text-decoration: none; color: var(--text);
+      font-size: 12px; transition: border-color 0.15s;
+    }
+    .link-card:hover { border-color: var(--accent); }
+    .link-card .lc-icon { font-size: 16px; margin-bottom: 4px; }
+    .link-card .lc-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+    .link-card .lc-desc { color: var(--muted); font-size: 11px; line-height: 1.4; }
+
+    /* ── Run command ── */
+    .run-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 16px 20px; margin-bottom: 32px;
+    }
+    .run-box h3 { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+    .code-line {
+      font-family: 'SF Mono', 'Menlo', monospace; font-size: 12px;
+      background: #0d1117; border: 1px solid var(--border); border-radius: 6px;
+      padding: 8px 12px; margin-bottom: 6px; color: var(--green);
+    }
+    .code-line .comment { color: var(--muted); }
+    .run-note { font-size: 11px; color: var(--muted); margin-top: 8px; }
+  </style>
+</head>
+<body>
+
+  <!-- Sidebar -->
+  <nav class="sidebar">
+    <div class="logo">Agency<span>OS</span></div>
+
+    <h6>Operations</h6>
+    <a href="index.html">Command Center</a>
+    <a href="client-command-center.html">Client Command Center</a>
+    <a href="briefings.html" class="active">Briefings</a>
+    <a href="live-data-status.html">Live Data Status</a>
+
+    <h6>Workflows</h6>
+    <a href="../workflows/daily-agency-review.md">Daily Agency Review</a>
+    <a href="../workflows/client-risk-review.md">Client Risk Review</a>
+
+    <h6>Agents</h6>
+    <a href="../agents/client-risk-agent.md">Client Risk Agent</a>
+    <a href="../agents/runtime/client-risk-agent-example.md">Agent Example Output</a>
+    <a href="../agents/runtime/client-risk-briefing-output-standard.md">Output Standard</a>
+
+    <h6>Docs</h6>
+    <a href="../docs/briefing-operating-system.md">Briefing Operating System</a>
+    <a href="../docs/briefing-quality-standard.md">Quality Standard</a>
+    <a href="../docs/agent-runtime-model.md">Agent Runtime Model</a>
+    <a href="../docs/live-data-architecture.md">Data Architecture</a>
+
+    <h6>Demo</h6>
+    <a href="demo.html">Demo Landing</a>
+  </nav>
+
+  <!-- Main -->
+  <main class="main">
+
+    <div class="page-header">
+      <h1>Briefings</h1>
+      <p>AI-generated client risk briefings for RT Digital's active portfolio. Human-reviewed before any action is taken.</p>
+    </div>
+
+    <!-- Status strip -->
+    <div class="status-strip">
+      <div class="status-card">
+        <div class="val" style="color:var(--accent)">6</div>
+        <div class="lbl">Clients Reviewed</div>
+      </div>
+      <div class="status-card">
+        <div class="val" style="color:var(--red)">1</div>
+        <div class="lbl">Critical Flags</div>
+      </div>
+      <div class="status-card">
+        <div class="val" style="color:var(--orange)">1</div>
+        <div class="lbl">Watch / At Risk</div>
+      </div>
+      <div class="status-card">
+        <div class="val" style="color:var(--yellow)">$7,800</div>
+        <div class="lbl">MRR At Risk</div>
+      </div>
+      <div class="status-card">
+        <div class="val" style="color:var(--green)">3</div>
+        <div class="lbl">Healthy Accounts</div>
+      </div>
+    </div>
+
+    <!-- Meta bar -->
+    <div class="meta-bar">
+      <span class="badge badge-example"><span class="dot"></span> Example Briefing</span>
+      <span class="divider">·</span>
+      <span class="meta-item"><strong>Data mode:</strong> mock / ghl_export</span>
+      <span class="divider">·</span>
+      <span class="meta-item"><strong>Generated:</strong> 2026-06-30 · Run <code style="color:var(--green);font-size:11px;">npm run briefing</code> to regenerate</span>
+      <span class="divider">·</span>
+      <span class="badge badge-readonly">🔒 Read-Only</span>
+    </div>
+
+    <!-- Approval banner -->
+    <div class="approval-banner">
+      <div class="icon">⚠️</div>
+      <div>
+        <strong>Human approval required before any action</strong>
+        <p>All draft messages, recommended actions, and escalation calls in this briefing require explicit human review and sign-off. This system does not send messages, update GHL, or modify any live system. Read, decide, then act manually.</p>
+      </div>
+    </div>
+
+    <!-- Briefing section -->
+    <div class="briefing-wrapper">
+      <div class="section-label">Latest Client Risk Briefing</div>
+
+      <div class="briefing-example-note">
+        <strong>ℹ Example / generated briefing preview</strong> — this is based on the example data from <code>data/live/client-risk-briefing.example.md</code>. Run <code style="color:var(--green)">npm run briefing</code> after normalizing to generate a live version.
+      </div>
+
+      <div class="briefing-card">
+
+        <!-- Header -->
+        <div class="briefing-header">
+          <h2>Client Risk Briefing</h2>
+          <span class="date-badge">2026-06-30 · 6 clients · mock / ghl_export mode</span>
+        </div>
+
+        <!-- Executive summary -->
+        <div class="briefing-summary">
+          Portfolio health is split: two clients are performing well, one is a genuine churn risk requiring Jesse's personal attention this week, one needs a creative intervention, and two are pre-launch with no campaign data yet. Total MRR at risk: <span class="mrr-risk">$7,800</span>. The critical flag is Pristine — the contract renews in 24 days and Karen has had an unanswered message for 15 days. Everything else is manageable.
+        </div>
+
+        <!-- At-risk clients -->
+        <div class="risk-section">
+          <div class="risk-section-title">🔴 At-Risk Clients</div>
+
+          <div class="risk-client critical">
+            <div class="risk-client-header">
+              <span class="risk-client-name">Pristine Property Services</span>
+              <span class="risk-chip chip-red">Critical</span>
+              <span class="risk-client-meta">Health: 34/100 · MRR: $4,800 · Renews 24 Jul</span>
+            </div>
+            <div class="risk-signals">
+              <strong>Risk signals:</strong> Contract renews in 24 days. CPL $263 vs $60 target — 4.4× over. Ad frequency 4.2 — severe creative fatigue. Karen sent a frustrated message on 14 Jun; 15 days unanswered. Stage: At Risk. Renewal risk: critical.
+            </div>
+            <div class="risk-action">
+              <strong>Internal action:</strong> Jesse calls Karen personally today. Do not delegate. Acknowledge the CPL issue directly, take ownership, and present a specific recovery plan (new creative, audience reset) before the renewal conversation. Loop in Ads Manager this week for the creative refresh.
+            </div>
+            <div class="draft-message">
+              <span class="draft-label">⚠ Draft client message — requires human approval before sending</span>
+              <p>Hi Karen — I wanted to reach out personally. I can see the recent lead costs haven't been where we need them, and I want to make sure we're addressing that directly with you. I've reviewed the campaign and have a clear plan to get performance back on track. Can we jump on a call this week? I'll walk you through what we're changing and what you can expect. Let me know what works for you. — Jesse</p>
+            </div>
+          </div>
+
+          <div class="risk-client high">
+            <div class="risk-client-header">
+              <span class="risk-client-name">Ace Plumbing &amp; Gas</span>
+              <span class="risk-chip chip-orange">High</span>
+              <span class="risk-client-meta">Health: 61/100 · MRR: $3,000 · Stage: At Risk</span>
+            </div>
+            <div class="risk-signals">
+              <strong>Risk signals:</strong> CPL $135 vs $75 target — 1.8× over. Frequency 3.8 — creative fatigue starting. Tony described leads as "feeling slow" on the last call (18 Jun). No upcoming appointments booked.
+            </div>
+            <div class="risk-action">
+              <strong>Internal action:</strong> Book a proactive check-in call with Tony this week. Lead with the creative refresh plan — have 2–3 new creative concepts ready before the call. Ads Manager to action the creative brief within 48 hours.
+            </div>
+            <div class="draft-message">
+              <span class="draft-label">⚠ Draft client message — requires human approval before sending</span>
+              <p>Hey Tony — checking in to give you an update on the campaign. We've identified an opportunity to refresh the creative which we expect will bring the cost per lead back down. We're already working on it. Can we grab 20 mins this week to walk you through what we're changing? — RT Digital</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Watch clients -->
+        <div class="risk-section">
+          <div class="risk-section-title">🟡 Watch Clients</div>
+          <div class="watch-item">
+            <strong>GreenThumb Landscaping</strong> <span>(Health: 75/100 · MRR: $2,800)</span><br>
+            <span>Pre-launch — build blocked on brand assets due from Sam 1 Jul. Flag immediately if assets don't arrive by EOD. No Meta campaign data yet.</span>
+          </div>
+        </div>
+
+        <!-- Healthy clients -->
+        <div class="risk-section">
+          <div class="risk-section-title">🟢 Healthy Clients</div>
+          <div class="healthy-row">
+            <div class="healthy-card">
+              <div class="healthy-name">Sharp Edge Electrical</div>
+              <div class="healthy-score">88</div>
+              <div class="healthy-note">CPL $68 vs $80 target. 24 leads MTD. Craig engaged and referring clients.</div>
+              <span class="expansion-flag">↗ Expansion opportunity</span>
+            </div>
+            <div class="healthy-card">
+              <div class="healthy-name">Breezy Air Conditioning</div>
+              <div class="healthy-score">91</div>
+              <div class="healthy-note">CPL $89 vs $100 target. 31 leads MTD. AI voice agent booking 40% of inbound.</div>
+              <span class="expansion-flag">↗ 2nd location confirmed Q3</span>
+            </div>
+            <div class="healthy-card">
+              <div class="healthy-name">Total Roof Solutions</div>
+              <div class="healthy-score">82</div>
+              <div class="healthy-note">CPL $70 vs $80 target. 14 leads MTD. Follow-up volume getting hard to manage.</div>
+              <span class="expansion-flag">↗ AI voice agent upsell signal</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Systemic patterns -->
+        <div class="risk-section">
+          <div class="risk-section-title">📊 Systemic Patterns</div>
+          <div class="pattern-card">
+            <strong>Creative fatigue is the leading indicator of CPL blowout.</strong>
+            <p>Both at-risk accounts (Pristine: 4.2 frequency, Ace: 3.8) are showing elevated CPL that tracks directly to ad fatigue. Healthy accounts are all below 2.5 frequency. Recommend setting a frequency threshold alert at 3.0 — any account hitting 3.0+ triggers a creative review task.</p>
+          </div>
+          <div class="pattern-card">
+            <strong>Follow-up capacity is a constraint at the healthy end of the portfolio.</strong>
+            <p>Total Roof and Breezy are generating leads faster than manual follow-up can handle. If not addressed, lead waste will erode results and create churn risk at the best accounts. AI voice agent deployment is the natural next step for both.</p>
+          </div>
+        </div>
+
+        <!-- Actions table -->
+        <div class="risk-section">
+          <div class="risk-section-title">Recommended Actions</div>
+          <table class="actions-table">
+            <thead>
+              <tr>
+                <th>Priority</th>
+                <th>Action</th>
+                <th>Owner</th>
+                <th>Due</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>🔴 Critical</td>
+                <td>Call Karen at Pristine personally — acknowledge CPL issue, present recovery plan</td>
+                <td>Jesse</td>
+                <td>Today</td>
+              </tr>
+              <tr>
+                <td>🔴 Critical</td>
+                <td>Creative refresh for Pristine — new concepts to Jesse for approval</td>
+                <td>Ads Manager</td>
+                <td>2 Jul</td>
+              </tr>
+              <tr>
+                <td>🔴 High</td>
+                <td>Book check-in with Tony at Ace — creative refresh plan ready before call</td>
+                <td>Jesse / CS</td>
+                <td>2 Jul</td>
+              </tr>
+              <tr>
+                <td>🟡 Watch</td>
+                <td>Confirm GreenThumb brand assets received from Sam</td>
+                <td>Delivery Lead</td>
+                <td>1 Jul EOD</td>
+              </tr>
+              <tr>
+                <td>🟢 Growth</td>
+                <td>Draft Gold Coast expansion proposal for Sharp Edge (Jul 15 review)</td>
+                <td>Jesse</td>
+                <td>10 Jul</td>
+              </tr>
+              <tr>
+                <td>🟢 Growth</td>
+                <td>Breezy second-location expansion strategy — prepare for 7 Jul call</td>
+                <td>Jesse</td>
+                <td>7 Jul</td>
+              </tr>
+              <tr>
+                <td>🟢 Upsell</td>
+                <td>Explore AI voice agent for Total Roof to handle follow-up volume</td>
+                <td>Jesse</td>
+                <td>10 Jul</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <!-- Data quality -->
+        <div class="risk-section" style="border-bottom:none;">
+          <div class="risk-section-title">Data Quality Notes</div>
+          <div class="quality-item">
+            <span class="qi-icon">⚠️</span>
+            <span class="qi-text"><strong>GreenThumb Landscaping:</strong> No Meta campaign data — launch_date null, no campaign ID. Health score reflects pre-launch status only. Campaign performance cannot be assessed.</span>
+          </div>
+          <div class="quality-item">
+            <span class="qi-icon">✅</span>
+            <span class="qi-text"><strong>Pristine Property Services:</strong> Confidence high — signals consistent across notes, stage, and custom fields. Health 34 is well-supported.</span>
+          </div>
+          <div class="quality-item">
+            <span class="qi-icon">ℹ️</span>
+            <span class="qi-text"><strong>Ace Plumbing &amp; Gas:</strong> Stage "At Risk" in GHL but health score is 61 (Watch threshold). Stage classification treated as authority — reflects manual owner assessment.</span>
+          </div>
+          <div class="quality-item">
+            <span class="qi-icon">✅</span>
+            <span class="qi-text"><strong>All other records:</strong> Confidence high. No significant missing fields.</span>
+          </div>
+        </div>
+
+        <!-- Briefing footer -->
+        <div class="briefing-footer">
+          <span>Generated by Client Risk Agent · AgencyOS · Data mode: mock / ghl_export</span>
+          <span>All draft messages require human approval before sending. No actions taken in any live system.</span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- How to generate a live briefing -->
+    <div class="section-label">Generate a Live Briefing</div>
+    <div class="run-box">
+      <h3>Run the Client Risk Agent</h3>
+      <div class="code-line"><span class="comment"># Step 1: Normalize latest GHL export data</span></div>
+      <div class="code-line">npm run normalize</div>
+      <div class="code-line"><span class="comment"># Step 2: Run the agent (requires ANTHROPIC_API_KEY in .env)</span></div>
+      <div class="code-line">npm run briefing</div>
+      <div class="code-line"><span class="comment"># Output → data/live/client-risk-briefing.output.md</span></div>
+      <p class="run-note">Nothing is sent. Nothing is updated in GHL or Meta. The output is a local Markdown file. A human reads it and decides what to do.</p>
+    </div>
+
+    <!-- Quick links -->
+    <div class="section-label">Quick Links</div>
+    <div class="links-grid">
+      <a class="link-card" href="live-data-status.html">
+        <div class="lc-icon">◉</div>
+        <div class="lc-title">Live Data Status</div>
+        <div class="lc-desc">Data source health, normalization status, quality checks</div>
+      </a>
+      <a class="link-card" href="client-command-center.html">
+        <div class="lc-icon">◎</div>
+        <div class="lc-title">Client Command Center</div>
+        <div class="lc-desc">Per-client deep dive — stage, health, GHL/Meta status</div>
+      </a>
+      <a class="link-card" href="../workflows/daily-agency-review.md">
+        <div class="lc-icon">◷</div>
+        <div class="lc-title">Daily Agency Review</div>
+        <div class="lc-desc">Morning rhythm, mid-day updates, EOD review process</div>
+      </a>
+      <a class="link-card" href="../agents/client-risk-agent.md">
+        <div class="lc-icon">🤖</div>
+        <div class="lc-title">Client Risk Agent Spec</div>
+        <div class="lc-desc">What the agent does, inputs, outputs, guardrails</div>
+      </a>
+      <a class="link-card" href="../docs/briefing-operating-system.md">
+        <div class="lc-icon">📋</div>
+        <div class="lc-title">Briefing Operating System</div>
+        <div class="lc-desc">How to use briefings in the daily operating rhythm</div>
+      </a>
+      <a class="link-card" href="../docs/agent-runtime-model.md">
+        <div class="lc-icon">⚙</div>
+        <div class="lc-title">Agent Runtime Model</div>
+        <div class="lc-desc">Maturity ladder, tool permissions, approval rules</div>
+      </a>
+    </div>
+
+  </main>
+
+</body>
+</html>

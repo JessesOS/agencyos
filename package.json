@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "normalize": "node scripts/normalize-ghl-pipeline.js",
+    "briefing": "node scripts/run-client-risk-briefing.js",
     "risk-briefing": "node scripts/run-client-risk-briefing.js",
     "status": "node scripts/data-status.js"
   },

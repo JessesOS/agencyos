@@ -111,10 +111,19 @@ agency-os/
 
 1. Open `app/index.html` in a browser — the main command center
 2. Open `app/client-command-center.html` to see per-client deep dives
-3. Read `docs/rt-digital-overview.md` to understand the business context
-4. Browse `departments/` for each team's operational home
+3. Open `app/briefings.html` to see the client risk briefing viewer
+4. Read `docs/rt-digital-overview.md` to understand the business context
 5. Review `agents/` to understand the AI agent architecture
 6. Run the daily review workflow via `workflows/daily-agency-review.md`
+
+**To generate a live briefing:**
+
+```bash
+npm install
+npm run normalize          # normalize latest GHL export
+npm run briefing           # run Client Risk Agent (requires ANTHROPIC_API_KEY in .env)
+# output → data/live/client-risk-briefing.output.md
+```
 
 ---
 
@@ -198,6 +207,43 @@ agency-os/
 - `docs/business-case.md` — current pain points, expected benefits, MVP vs future vision, risks of overbuilding, 30-day rollout
 - `docs/sprint-3-roadmap.md` — 7-day, 30-day, and 90-day plan; what to integrate first, what to leave; success metrics
 
+### Sprint 4 — Live Data Intake MVP (Completed)
+*Goal: Build the infrastructure for real data to flow into AgencyOS — normalization pipeline, agent runtime, and live data status.*
+
+**Data architecture:**
+- `docs/live-data-architecture.md` — intake architecture, data modes (mock → live), consumption patterns
+- `docs/data-normalization-standard.md` — canonical client JSON schema, confidence levels, null handling, schema versioning
+- `docs/agent-runtime-model.md` — 6-level agent maturity ladder, tool permissions, non-negotiable approval points
+
+**Normalization pipeline:**
+- `data/live/raw-ghl-pipeline.example.json` — example GHL export (6 clients + Meta campaign data, safe to commit)
+- `scripts/normalize-ghl-pipeline.js` — transforms GHL export into normalized AgencyOS client schema (`npm run normalize`)
+
+**Client Risk Agent (Level 2 — file agent):**
+- `scripts/run-client-risk-briefing.js` — reads normalized data, calls Claude API, writes briefing to file (`npm run briefing`)
+- `agents/runtime/client-risk-agent-example.md` — how to run the agent, calibration notes, prompt architecture
+- `data/live/client-risk-briefing.example.md` — example agent output
+
+**Interface:**
+- `app/live-data-status.html` — data source health, normalization stats, quality checks, integration roadmap
+
+### Sprint 5B — Operational Briefing System (Completed)
+*Goal: Turn the Client Risk Agent output into a proper operational system with a briefing viewer, operating standards, and quality controls.*
+
+**Briefing interface:**
+- `app/briefings.html` — polished dark-mode briefing viewer with embedded example briefing, status strip, approval warning, draft messages, recommended actions table, and quick links
+
+**Operating documentation:**
+- `docs/briefing-operating-system.md` — how briefings fit the daily rhythm, who reads them, decision categories, human approval model, post-briefing actions, connected workflows
+- `docs/briefing-quality-standard.md` — quality criteria (clear, specific, ranked, grounded, no invented facts, Australian tone, max 3 critical flags), quality checklist, common failures and fixes, calibration guide
+
+**Output standard:**
+- `agents/runtime/client-risk-briefing-output-standard.md` — exact 8-section format every briefing must follow: Executive Summary, Critical Risks, Watchlist, Recommended Actions, Healthy Clients, Draft Messages, Data Gaps, Human Approval Required
+
+**Agent prompt improvements:**
+- `scripts/run-client-risk-briefing.js` — updated system prompt with explicit guardrails block, numbered output sections, specific signal format requirements (actual vs target numbers), draft message labelling, max_tokens raised to 3,500
+- `package.json` — added `npm run briefing` as canonical alias for `npm run risk-briefing`
+
 ---
 
 ## How to Run the Demo
@@ -219,13 +265,13 @@ agency-os/
 
 ---
 
-## Next Recommended Sprint (Sprint 4)
+## Next Recommended Sprint (Sprint 6)
 
-**Theme: SOPs, Playbooks, and First Live Data**
+**Theme: SOPs + GHL API Live Pull**
 
-1. **Client onboarding SOP** — day-by-day checklist from contract signed to campaign live, runnable by any team member
-2. **Monthly reporting SOP** — step-by-step report generation anyone can run without Jesse
-3. **GHL API connection pilot** — Breezy Air sub-account first; validate live data in dashboard
+1. **Client onboarding SOP** — day-by-day checklist from contract signed to campaign live, runnable by any team member without Jesse
+2. **Monthly reporting SOP** — step-by-step report generation, CS-ready
+3. **GHL API connection pilot** — build `scripts/fetch-ghl.js` with read-only OAuth; connect Breezy Air sub-account first; normalization pipeline stays identical
 4. **`app/daily-review.html`** — interactive daily checklist with priority capture, EOD log, and decision tracker
 5. **Database reactivation playbook** — end-to-end process doc for this high-value one-time offer
 
@@ -248,9 +294,14 @@ agency-os/
 ├── agents/                      — AI agent specifications
 ├── playbooks/                   — step-by-step execution playbooks
 ├── app/                         — dashboard and interface files
-│   ├── demo.html                — demo landing page
 │   ├── index.html               — command center
-│   └── client-command-center.html
+│   ├── client-command-center.html
+│   ├── briefings.html           — briefing viewer (Sprint 5B)
+│   ├── live-data-status.html    — data pipeline status (Sprint 4)
+│   └── demo.html                — demo landing page
+├── data/live/                   — normalized data + agent outputs (mostly gitignored)
+│   └── *.example.*              — safe example files (committed)
+├── scripts/                     — data pipeline + agent runtime scripts
 └── sample-data/                 — mock data for demos
 ```
 

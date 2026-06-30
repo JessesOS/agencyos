@@ -542,13 +542,21 @@
       </a>
     </div>
 
-    <!-- Sprint 4 interfaces -->
-    <div style="margin-top:12px;">
-      <a class="primary-card" href="live-data-status.html" style="display:flex; gap:16px; align-items:center; text-decoration:none;">
+    <!-- Sprint 4 + 5B interfaces -->
+    <div style="margin-top:12px; display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+      <a class="primary-card" href="briefings.html" style="display:flex; gap:14px; align-items:center; text-decoration:none;">
+        <div class="card-icon" style="background:rgba(124,106,247,0.12); font-size:20px; flex-shrink:0;">📋</div>
+        <div style="flex:1;">
+          <div class="card-title" style="margin-bottom:2px;">Briefings <span style="font-size:11px; font-weight:600; background:rgba(124,106,247,0.12); color:#7c6af7; padding:2px 8px; border-radius:10px; margin-left:8px;">Sprint 5B</span></div>
+          <div class="card-desc">Client risk briefing viewer — at-risk clients, draft messages, actions, data quality.</div>
+        </div>
+        <div class="card-arrow">→</div>
+      </a>
+      <a class="primary-card" href="live-data-status.html" style="display:flex; gap:14px; align-items:center; text-decoration:none;">
         <div class="card-icon" style="background:rgba(52,211,153,0.12); font-size:20px; flex-shrink:0;">◉</div>
         <div style="flex:1;">
           <div class="card-title" style="margin-bottom:2px;">Live Data Status <span style="font-size:11px; font-weight:600; background:rgba(52,211,153,0.12); color:#34d399; padding:2px 8px; border-radius:10px; margin-left:8px;">Sprint 4</span></div>
-          <div class="card-desc">Data source health, normalization status, quality checks, agent readiness. The infrastructure layer behind the dashboards.</div>
+          <div class="card-desc">Data source health, normalization status, quality checks, agent readiness.</div>
         </div>
         <div class="card-arrow">→</div>
       </a>
@@ -605,6 +613,20 @@
         <div class="secondary-title">Active Client Pipeline</div>
         <div class="secondary-desc">10 lifecycle stages, health scoring logic, blocker tracking, escalation triggers, and daily review format.</div>
         <span class="card-badge badge-doc" style="width:fit-content;margin-top:4px;">Reference</span>
+      </a>
+
+      <a class="secondary-card" href="../docs/briefing-operating-system.md">
+        <div class="secondary-icon">📋</div>
+        <div class="secondary-title">Briefing Operating System</div>
+        <div class="secondary-desc">How to run, read, and act on AI briefings daily. Who reads them, what decisions they support, human approval model.</div>
+        <span class="card-badge badge-workflow" style="width:fit-content;margin-top:4px;">Sprint 5B</span>
+      </a>
+
+      <a class="secondary-card" href="../docs/briefing-quality-standard.md">
+        <div class="secondary-icon">✓</div>
+        <div class="secondary-title">Briefing Quality Standard</div>
+        <div class="secondary-desc">What makes a good briefing — specificity, ranking, data grounding, tone, approval labels. Includes quality checklist.</div>
+        <span class="card-badge badge-doc" style="width:fit-content;margin-top:4px;">Sprint 5B</span>
       </a>
 
     </div>
@@ -683,7 +705,8 @@
     </div>
 
     <div style="margin-top:10px; padding:12px 16px; background:rgba(52,211,153,0.06); border:1px solid rgba(52,211,153,0.2); border-radius:8px; font-size:12px; color:#94a3b8;">
-      ✅ <strong style="color:#e2e8f0;">Sprint 4 complete:</strong> Live data architecture · GHL export normalization pipeline · Client Risk Agent (Level 2) · Live Data Status page · All interfaces updated · Read-only throughout.
+      ✅ <strong style="color:#e2e8f0;">Sprint 4 complete:</strong> Live data architecture · GHL export normalization pipeline · Client Risk Agent (Level 2) · Live Data Status page · Read-only throughout.<br>
+      ✅ <strong style="color:#e2e8f0;">Sprint 5B complete:</strong> Briefings viewer · Briefing Operating System doc · Quality Standard · Output Standard · Improved agent prompt (8-section format) · <code style="color:#34d399;font-size:11px;">npm run briefing</code> alias.
     </div>
   </div>
 
