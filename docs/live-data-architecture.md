@@ -107,16 +107,47 @@ See [Active Clients Pipeline Only Rule](active-client-pipeline-only-rule.md) for
 
 ## Data Modes
 
-AgencyOS operates in one of four data modes, set in `.env` as `DATA_MODE`:
+### Integration-Specific Modes (Recommended)
 
-| Mode | Description | Who uses it | Data in `data/live/` |
-|---|---|---|---|
-| `mock` | Static sample data from `sample-data/` | Demo, development | None — uses sample-data/ |
-| `manual` | Data pasted or exported manually, then normalized | Current recommended start | Normalized from manual export |
-| `semi-live` | Periodic sync from live API (daily/hourly) | After GHL standardisation | Normalized from API, timestamped |
-| `live` | Real-time webhook or frequent polling | Phase 3+ | Live with freshness indicators |
+Each integration has its own mode variable. Integration-specific modes take precedence over the global fallback.
 
-**Start in `mock` mode. Move to `manual` when you have real exports to test. Move to `semi-live` only after the GHL readiness checklist is complete.**
+| Variable | Controls | Typical value |
+|---|---|---|
+| `GHL_DATA_MODE` | `scripts/normalize-ghl-pipeline.js` | `live` (GHL is connected) |
+| `META_DATA_MODE` | `scripts/normalize-meta-ads.js` | `example` (Meta fetch not yet built) |
+
+**Resolution order per script:**
+
+```
+GHL normalizer:  GHL_DATA_MODE  →  DATA_MODE  →  'mock'
+Meta normalizer: META_DATA_MODE →  DATA_MODE  →  'example'
+```
+
+This allows GHL to run live while Meta remains on example data — no hacks, no `.env` flipping between runs.
+
+### Global Fallback
+
+`DATA_MODE` is the global fallback used when no integration-specific variable is set. Valid values:
+
+| Mode | Description |
+|---|---|
+| `mock` | Static sample data from `sample-data/` |
+| `manual` | Data pasted or exported manually |
+| `semi-live` | Periodic sync from live API |
+| `live` | Full live pull from connected API |
+
+### Recommended `.env` Setup
+
+```
+# Integration-specific (preferred)
+GHL_DATA_MODE=live
+META_DATA_MODE=example
+
+# Global fallback (used when integration-specific is not set)
+DATA_MODE=mock
+```
+
+GHL can remain `live` at all times. Meta stays `example` until `scripts/fetch-meta-ads.js` is built in Phase 3 — changing it to `live` before then will produce a loud fail with clear instructions.
 
 ---
 
@@ -133,12 +164,14 @@ No API connection required. No credentials required beyond Anthropic. Fully func
 
 ### Phase 2 (Ready to Configure): GHL Private Integration Pipe
 
-This is now built. Setup requires placing two values in `.env` — no code changes needed.
+This is now built. Setup requires placing these values in `.env` — no code changes needed.
 
 ```
 GHL_LOCATION_ID=your_location_id_here
 GHL_PRIVATE_INTEGRATION_TOKEN=your_private_integration_token_here
-DATA_MODE=live
+GHL_ACTIVE_PIPELINE_ID=your_active_clients_pipeline_id_here
+GHL_DATA_MODE=live
+META_DATA_MODE=example
 ```
 
 **Pipeline:**
@@ -162,7 +195,19 @@ See `docs/ghl-readonly-setup.md` for full setup, scope selection, troubleshootin
 
 ### Phase 3 (Future): Meta Ads API
 
-Same pattern as Phase 2 but for campaign performance data (CPL, spend, frequency, leads MTD). Fetch script will write `meta-campaigns.raw.live.json`. Normalizer joins with client records on `meta_campaign_id`. Meta data is currently embedded in GHL custom fields in the example data — Phase 3 replaces that with a live pull.
+Same pattern as Phase 2 but for campaign performance data (CPL, spend, frequency, leads MTD).
+
+The normalizer (`scripts/normalize-meta-ads.js`) and schema are already built (Sprint 10). What remains is `scripts/fetch-meta-ads.js`, which will hit the Meta Marketing API and write `data/live/meta-ads.raw.live.json`.
+
+To activate Phase 3 once the fetch script exists:
+
+```
+META_DATA_MODE=live
+META_ACCESS_TOKEN=your_system_user_token_here
+META_BUSINESS_ID=your_business_id_here
+```
+
+Until then, `META_DATA_MODE=example` keeps the normalizer running against realistic example data without requiring any Meta credentials.
 
 ---
 

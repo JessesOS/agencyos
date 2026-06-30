@@ -347,7 +347,7 @@ npm run briefing    # generate Client Risk Briefing
 **Full pipeline (live mode):**
 ```bash
 npm run ghl:fetch        # pull from GHL Active Clients Pipeline
-npm run normalize        # transform (requires DATA_MODE=live in .env)
+npm run normalize        # transform (requires GHL_DATA_MODE=live in .env)
 npm run briefing         # run Client Risk Agent
 npm run build:live-ui    # generate app/generated/*.html
 open app/generated/live-briefing.html
@@ -365,7 +365,7 @@ open app/generated/live-client-command-center.html
 **Sequence run by `npm run daily`:**
 1. Test GHL connection
 2. Fetch GHL Active Clients Pipeline (local pipeline filter via stage lookup)
-3. Normalize data (`DATA_MODE=live`)
+3. Normalize data (`GHL_DATA_MODE=live`)
 4. Generate Client Risk Briefing (Claude API)
 5. Build live HTML preview pages → opens automatically
 
@@ -432,20 +432,53 @@ No live Meta API connection yet — this sprint establishes the full data model,
 - No campaign creation, editing, or pausing
 - No budget changes
 - No client messaging
-- `DATA_MODE=live` fails loudly with clear instructions until `scripts/fetch-meta-ads.js` is built in Phase 3
+- `META_DATA_MODE=live` fails loudly with clear instructions until `scripts/fetch-meta-ads.js` is built in Phase 3
 - Example files committed; live normalised output is gitignored
 
 **To run the example normalisation:**
 ```bash
-# In .env: set DATA_MODE=example (or DATA_MODE=mock)
+# META_DATA_MODE=example in .env (default)
 npm run meta:normalize
 ```
 
 **Phase 3 (next) — live Meta fetch:**
 1. Create `scripts/fetch-meta-ads.js` using the Meta Marketing API (`/me/adaccounts`, `/{campaign-id}/insights`)
 2. Add `META_ACCESS_TOKEN` and `META_BUSINESS_ID` to `.env`
-3. Set `DATA_MODE=live` — the normaliser will pick up the live raw file automatically
+3. Set `META_DATA_MODE=live` — the normaliser will pick up the live raw file automatically
 4. Integrate `meta-ads.normalized.json` into the client risk briefing prompt
+
+---
+
+### Sprint 11 — Environment Mode Hardening (Completed)
+
+**Theme:** Separate integration-specific data modes so GHL can run live while Meta stays on example data.
+
+**Problem solved:** With a single `DATA_MODE=live` in `.env` and `override: true` in dotenv, shell env vars couldn't override it. Testing Meta example mode required editing `.env` by hand.
+
+**Solution:** Integration-specific mode variables with a clear resolution order.
+
+**Changes:**
+
+- `.env.example` — added `GHL_DATA_MODE` and `META_DATA_MODE` with documentation
+- `scripts/normalize-ghl-pipeline.js` — resolves mode as `GHL_DATA_MODE || DATA_MODE || 'mock'`
+- `scripts/normalize-meta-ads.js` — resolves mode as `META_DATA_MODE || DATA_MODE || 'example'`
+- `scripts/run-daily-agencyos.js` — prints both `GHL data mode` and `Meta data mode` in config check
+- `docs/live-data-architecture.md` — Data Modes section rewritten to explain the three-layer resolution
+- `README.md` — all `DATA_MODE` references updated to integration-specific equivalents
+
+**Recommended `.env` setup:**
+```
+GHL_DATA_MODE=live       # reads live GHL data from ghl:fetch
+META_DATA_MODE=example   # reads example Meta data (no credentials needed)
+DATA_MODE=mock           # global fallback for any script without a specific var
+```
+
+**Commands (no .env changes needed between runs):**
+```bash
+npm run normalize        # GHL: live
+npm run meta:normalize   # Meta: example
+npm run daily            # GHL: live, Meta normalizer not yet in daily loop
+```
 
 ---
 

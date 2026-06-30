@@ -44,14 +44,14 @@ if (envResult.error) {
   console.log(`   .env load:    ✓ (${Object.keys(envResult.parsed || {}).length} variable(s) loaded)`);
 }
 
-const DATA_MODE = process.env.DATA_MODE || null;
-console.log(`   DATA_MODE:    ${DATA_MODE ?? '(not set)'}`);
+// Mode resolution: META_DATA_MODE → DATA_MODE → 'example'
+const META_DATA_MODE = process.env.META_DATA_MODE || null;
+const GLOBAL_MODE    = process.env.DATA_MODE || null;
+const DATA_MODE      = META_DATA_MODE || GLOBAL_MODE || 'example';
 
-if (!DATA_MODE) {
-  console.error('\n❌ DATA_MODE is not set in .env.');
-  console.error('   Add one of: DATA_MODE=live | DATA_MODE=mock | DATA_MODE=example');
-  process.exit(1);
-}
+console.log(`   META_DATA_MODE:   ${META_DATA_MODE ?? '(not set — using fallback)'}`);
+console.log(`   DATA_MODE:        ${GLOBAL_MODE ?? '(not set)'}`);
+console.log(`   Resolved mode:    ${DATA_MODE}`);
 
 // ── Paths ──────────────────────────────────────────────────────────────────────
 

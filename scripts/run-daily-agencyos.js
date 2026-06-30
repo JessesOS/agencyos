@@ -116,14 +116,16 @@ function checkConfig() {
   const token          = process.env.GHL_PRIVATE_INTEGRATION_TOKEN;
   const pipelineId     = process.env.GHL_ACTIVE_PIPELINE_ID;
   const anthropicKey   = process.env.ANTHROPIC_API_KEY;
-  const dataMode       = process.env.DATA_MODE;
+  const ghlMode        = process.env.GHL_DATA_MODE || process.env.DATA_MODE || 'mock';
+  const metaMode       = process.env.META_DATA_MODE || process.env.DATA_MODE || 'example';
   const model          = process.env.AGENT_MODEL || 'claude-sonnet-4-6';
 
   const isSet  = v => v && !v.includes('your_') && v.trim() !== '';
 
   info(`Location ID:       ${isSet(locationId) ? locationId : '⚠ NOT SET'}`);
   info(`Active pipeline:   ${isSet(pipelineId) ? pipelineId + ' ✓' : '⚠ NOT SET — all pipelines will be fetched'}`);
-  info(`Data mode:         ${dataMode || '⚠ NOT SET (defaulting to mock)'}`);
+  info(`GHL data mode:     ${ghlMode}`);
+  info(`Meta data mode:    ${metaMode}`);
   info(`Anthropic model:   ${model}`);
   info(`API key:           ${isSet(anthropicKey) ? 'set ✓ (not printed)' : '⚠ NOT SET — briefing will fail'}`);
   info(`Token:             ${isSet(token) ? 'set ✓ (not printed)' : '⚠ NOT SET — GHL fetch will fail'}`);
@@ -132,10 +134,10 @@ function checkConfig() {
   if (!isSet(locationId)) hardErrors.push('GHL_LOCATION_ID is not set in .env');
   if (!isSet(token))      hardErrors.push('GHL_PRIVATE_INTEGRATION_TOKEN is not set in .env');
   if (!isSet(anthropicKey)) hardErrors.push('ANTHROPIC_API_KEY is not set in .env — briefing step will fail');
-  if (dataMode !== 'live') {
+  if (ghlMode !== 'live') {
     console.log();
-    warn(`DATA_MODE is '${dataMode || 'not set'}' — should be 'live' to use GHL data.`);
-    info(`Add DATA_MODE=live to .env and rerun.`);
+    warn(`GHL data mode is '${ghlMode}' — should be 'live' to use real GHL data.`);
+    info(`Set GHL_DATA_MODE=live in .env and rerun.`);
     console.log();
   }
 

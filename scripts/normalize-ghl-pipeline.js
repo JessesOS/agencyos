@@ -53,21 +53,20 @@ if (envResult.error) {
 }
 
 // ── Config ────────────────────────────────────────────────────────────────────
+// Mode resolution: GHL_DATA_MODE → DATA_MODE → 'mock'
 
-const DATA_MODE = process.env.DATA_MODE || null;
-console.log(`   DATA_MODE:        ${DATA_MODE ?? '(not set)'}`);
+const GHL_DATA_MODE = process.env.GHL_DATA_MODE || null;
+const GLOBAL_MODE   = process.env.DATA_MODE || null;
+const DATA_MODE     = GHL_DATA_MODE || GLOBAL_MODE || 'mock';
 
-if (!DATA_MODE) {
-  console.error('\n❌ DATA_MODE is not set in .env.');
-  console.error('   Add one of: DATA_MODE=live | DATA_MODE=mock | DATA_MODE=manual');
-  console.error('   For live GHL data: DATA_MODE=live (requires npm run ghl:fetch first)\n');
-  process.exit(1);
-}
+console.log(`   GHL_DATA_MODE:    ${GHL_DATA_MODE ?? '(not set — using fallback)'}`);
+console.log(`   DATA_MODE:        ${GLOBAL_MODE ?? '(not set)'}`);
+console.log(`   Resolved mode:    ${DATA_MODE}`);
 
 const VALID_MODES = ['mock', 'manual', 'semi-live', 'live'];
 if (!VALID_MODES.includes(DATA_MODE)) {
-  console.error(`\n❌ DATA_MODE="${DATA_MODE}" is not a recognised mode.`);
-  console.error(`   Valid values: ${VALID_MODES.join(' | ')}\n`);
+  console.error(`\n❌ Resolved mode "${DATA_MODE}" is not recognised.`);
+  console.error(`   Set GHL_DATA_MODE or DATA_MODE to one of: ${VALID_MODES.join(' | ')}\n`);
   process.exit(1);
 }
 
