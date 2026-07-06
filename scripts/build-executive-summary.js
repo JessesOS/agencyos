@@ -139,7 +139,7 @@ function buildExecutiveSummary(normalized, briefingMd) {
   }
 
   const allMissingFields = [...new Set(clients.flatMap(c => c._meta?.missing_fields || []))];
-  const contactGaps = clients.filter(c => c.days_since_contact !== null && c.days_since_contact > 14);
+  const contactGaps = clients.filter(c => c.days_since_opportunity_update !== null && c.days_since_opportunity_update > 14);
 
   // Briefing extract
   const sections = briefingMd ? extractBriefingSections(briefingMd) : {};
@@ -152,8 +152,8 @@ function buildExecutiveSummary(normalized, briefingMd) {
     const { label, colour } = stageLabel(c.stage);
     const mrrDisplay = c.mrr ? `$${c.mrr.toLocaleString()} AUD/mo` : '<span style="color:var(--muted);">MRR not set</span>';
     const launchDisplay = c.launch_date || '<span style="color:var(--muted);">not set</span>';
-    const contactDisplay = c.last_contact
-      ? `${esc(c.last_contact.slice(0,10))} <span style="color:var(--muted);">(${c.days_since_contact}d ago)</span>`
+    const contactDisplay = c.opportunity_last_updated
+      ? `${esc(c.opportunity_last_updated.slice(0,10))} <span style="color:var(--muted);">(${c.days_since_opportunity_update}d ago)</span>`
       : '<span style="color:var(--muted);">no date</span>';
     const packageDisplay = c.package || '<span style="color:var(--muted);">not set</span>';
 
@@ -192,7 +192,7 @@ function buildExecutiveSummary(normalized, briefingMd) {
         <div><span style="color:var(--muted);">Package</span><br><strong>${packageDisplay}</strong></div>
         <div><span style="color:var(--muted);">MRR</span><br><strong>${mrrDisplay}</strong></div>
         <div><span style="color:var(--muted);">Go-live date</span><br><strong>${launchDisplay}</strong></div>
-        <div><span style="color:var(--muted);">Last contact</span><br>${contactDisplay}</div>
+        <div><span style="color:var(--muted);">Opportunity last updated</span><br>${contactDisplay}</div>
       </div>
       ${noteHtml}
       ${gapsHtml}
@@ -229,8 +229,8 @@ function buildExecutiveSummary(normalized, briefingMd) {
       padding:10px 14px;background:var(--surface);border:1px solid var(--border);
       border-radius:8px;margin-bottom:8px;font-size:12px;">
       <span style="font-weight:600;">${esc(c.name)}</span>
-      <span style="color:${c.days_since_contact > 21 ? 'var(--orange)' : 'var(--yellow)'};">
-        ${c.days_since_contact}d since last contact
+      <span style="color:${c.days_since_opportunity_update > 21 ? 'var(--orange)' : 'var(--yellow)'};">
+        ${c.days_since_opportunity_update}d since opportunity update
       </span>
     </div>`).join('');
 
@@ -245,11 +245,15 @@ function buildExecutiveSummary(normalized, briefingMd) {
     : '';
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="current">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Executive Summary — AgencyOS</title>
+  <link rel="stylesheet" href="../theme/agencyos-theme.css" />
+  <!-- This page uses the legacy "Indigo" palette — see docs/theme-system.md.
+       The :root block below overrides the shared theme file's defaults on
+       purpose, so this page's look is unchanged. -->
   <style>
     :root {
       --bg: #0f1117; --surface: #1a1d27; --surface2: #22263a; --surface3: #2a2f48;
@@ -404,9 +408,9 @@ function buildExecutiveSummary(normalized, briefingMd) {
 
   <!-- Contact gaps -->
   ${contactGapHtml ? `
-  <h2>Contact Gaps</h2>
+  <h2>Opportunity Update Gaps</h2>
   <div class="section-card">
-    <p style="font-size:12px;margin-bottom:12px;">Clients without recorded contact in the last 14 days.</p>
+    <p style="font-size:12px;margin-bottom:12px;">Clients whose GHL opportunity record hasn't been updated in the last 14 days. This is a data-confidence signal, not confirmed contact inactivity — actual contact activity is not currently fetched. Verify in GHL before treating this as client inactivity.</p>
     ${contactGapHtml}
   </div>` : ''}
 

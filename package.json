@@ -14,13 +14,20 @@
     "meta:test": "node scripts/test-meta-connection.js",
     "meta:fetch": "node scripts/fetch-meta-ads.js",
     "meta:normalize": "node scripts/normalize-meta-ads.js",
+    "google:normalize": "node scripts/normalize-google-ads.js",
     "intelligence:build": "node scripts/build-client-intelligence.js",
     "decisions:build": "node scripts/build-decision-queue.js",
     "problems:build": "node scripts/build-problem-queue.js",
     "normalize": "node scripts/normalize-ghl-pipeline.js",
     "briefing": "node scripts/run-client-risk-briefing.js",
     "risk-briefing": "node scripts/run-client-risk-briefing.js",
-    "status": "node scripts/data-status.js"
+    "status": "node scripts/data-status.js",
+    "open:demo": "node scripts/open-demo.js",
+    "open:all": "node scripts/open-all.js",
+    "open:content": "node scripts/open-content.js",
+    "jobs:list": "node scripts/jobs-list.js",
+    "jobs:daily": "node scripts/run-agentic-daily.js",
+    "jobs:run": "node scripts/run-agent-job.js"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.55.0",

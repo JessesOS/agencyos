@@ -65,8 +65,12 @@ This is the canonical format for a single client record in AgencyOS.
   "main_blocker": null,
   "next_action": "Expansion conversation — Gold Coast second location",
 
-  "last_contact": "2026-06-27",
-  "days_since_contact": 3,
+  "opportunity_last_updated": "2026-06-27",
+  "days_since_opportunity_update": 3,
+  "contact_activity_available": false,
+  "relationship_last_contact": null,
+  "relationship_last_contact_source": null,
+  "contact_risk_confidence": "unverified",
   "renewal_risk": "low | medium | high | critical",
 
   "ghl_status": {
@@ -128,7 +132,7 @@ These fields must be present in every normalized record. If the source doesn't h
 | `owner` | string | RT Digital team member responsible |
 | `health_score` | integer 0–100 | Calculated or manually assessed |
 | `sentiment` | enum | Current client sentiment |
-| `last_contact` | date string | Most recent client contact |
+| `opportunity_last_updated` | date string | GHL opportunity record's last-updated date — a proxy, NOT verified contact activity. `contact_activity_available` is `false` until a real contact-activity source exists. See [Client Intelligence Join](client-intelligence-join.md). |
 | `renewal_risk` | enum | Churn/renewal risk level |
 | `ghl_status` | object | GHL sub-account data (fields can be null) |
 | `meta_status` | object | Meta campaign data (fields can be null) |
@@ -218,7 +222,7 @@ An agent reading a `low` confidence record should say so in its output. An agent
 All timestamps in normalized records use **ISO 8601 UTC**:
 ```
 "normalized_at": "2026-06-30T22:00:00Z"
-"last_contact": "2026-06-27"          ← date only (no time known)
+"opportunity_last_updated": "2026-06-27"  ← date only (no time known)
 "_synced_at": "2026-06-30T06:00:00Z"  ← full datetime when known
 ```
 

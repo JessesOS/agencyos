@@ -251,7 +251,7 @@ Opportunities outside the Active Clients Pipeline are excluded locally after fet
 | `package` | Custom field `6YP0epRJgFcEFRXNvs3A` |
 | `launch_date` | Custom field `GofF5d1KCIkzHsIPYA5Y` |
 | `last_status_notes` | Custom field `7l3QYPJvXdeUvnYfaoL3` |
-| `last_contact` | `updatedAt` (proxy — GHL does not return `lastActivityAt`) |
+| `opportunity_last_updated` | `updatedAt` (proxy — GHL does not return `lastActivityAt`. NOT verified contact activity — `contact_activity_available` is `false`. See [Client Intelligence Join](client-intelligence-join.md).) |
 | `owner_id` | `assignedTo` (GHL user ID — name not yet resolved) |
 | `contract_end_date` | `closeDate` |
 
@@ -431,7 +431,7 @@ There is currently no automated retention policy. Live files on disk persist unt
 - [ ] Is confidence scoring accurate for the current set of available fields?
 - [ ] Are there records where `null` fields cause misleading briefing output?
 - [ ] Are all GHL custom field IDs currently in use captured in `GHL_CUSTOM_FIELD_IDS`?
-- [ ] Is `updatedAt` an adequate proxy for `last_contact` for all clients?
+- [x] Is `updatedAt` an adequate proxy for verified contact activity? **No — corrected 2026-07-01.** Renamed to `opportunity_last_updated`; `contact_activity_available: false` is now explicit everywhere it's used. See [Client Intelligence Join](client-intelligence-join.md).
 - [ ] Are there edge cases in deduplication (e.g., one client with two genuinely separate active engagements)?
 
 ### Operational Utility

@@ -1,0 +1,280 @@
+{
+  "_note": "EXAMPLE DATA ONLY. No real client claims, no real case studies, no real performance numbers. Safe to commit. Used for the Content Command Centre demo and as a schema reference for a future live content pipeline.",
+  "schema_version": "1.0",
+  "generated_at": "2026-07-01T00:00:00Z",
+  "allowed_statuses": [
+    "idea",
+    "brief",
+    "script",
+    "production",
+    "editing",
+    "approval",
+    "scheduled",
+    "published",
+    "repurposed",
+    "archived"
+  ],
+  "content_items": [
+    {
+      "content_id": "cnt_2026w27_001",
+      "title": "Why your GHL pipeline stage matters more than your MRR field",
+      "content_type": "founder_video",
+      "campaign_theme": "Operational clarity for tradies",
+      "target_icp": "Trade business owner, 5-15 staff, already running paid leads",
+      "funnel_stage": "top_of_funnel_authority",
+      "owner": "Jesse Allan",
+      "status": "idea",
+      "priority": "medium",
+      "source_insight": "Decision Queue pattern: recurring 'missing_mrr' and 'high_value_low_confidence' flags across example client set",
+      "platform": ["youtube", "linkedin"],
+      "due_date": "2026-07-18",
+      "approval_status": "not_required_yet",
+      "distribution_channels": [],
+      "repurposing_plan": [],
+      "performance_metrics": {
+        "status": "not_published",
+        "views": null,
+        "engagement_rate": null,
+        "leads_attributed": null
+      },
+      "next_action": "Write brief — confirm angle with Jesse before scripting"
+    },
+    {
+      "content_id": "cnt_2026w27_002",
+      "title": "The 3 questions every tradie should ask before hiring a marketing agency",
+      "content_type": "short_form_video",
+      "campaign_theme": "Sales enablement — objection handling",
+      "target_icp": "Trade business owner evaluating agencies, has been burned before",
+      "funnel_stage": "consideration",
+      "owner": "Jesse Allan",
+      "status": "brief",
+      "priority": "high",
+      "source_insight": "Sales call notes: recurring objection about prior agency experiences (manual input, not from Decision Queue)",
+      "platform": ["instagram_reels", "tiktok", "youtube_shorts"],
+      "due_date": "2026-07-10",
+      "approval_status": "pending_review",
+      "distribution_channels": ["organic_social"],
+      "repurposing_plan": [
+        "Pull 3 standalone clips, one per question",
+        "Turn into a LinkedIn carousel"
+      ],
+      "performance_metrics": {
+        "status": "not_published",
+        "views": null,
+        "engagement_rate": null,
+        "leads_attributed": null
+      },
+      "next_action": "Scriptwriting Agent to draft short-form script from brief"
+    },
+    {
+      "content_id": "cnt_2026w26_014",
+      "title": "What 'TAI - Scale' actually includes (client education explainer)",
+      "content_type": "client_education_video",
+      "campaign_theme": "Onboarding clarity",
+      "target_icp": "Existing Scale-package clients in first 30 days",
+      "funnel_stage": "onboarding",
+      "owner": "Production Lead",
+      "status": "script",
+      "priority": "high",
+      "source_insight": "Problem Queue pattern: stale_contact_14_days clusters around onboarding stage in example client set — hypothesis is unclear expectations, not neglect",
+      "platform": ["loom", "client_portal"],
+      "due_date": "2026-07-08",
+      "approval_status": "pending_review",
+      "distribution_channels": ["client_onboarding_sequence"],
+      "repurposing_plan": [
+        "Trim into a 90-second version for the welcome email",
+        "Extract a one-page checklist for the client portal"
+      ],
+      "performance_metrics": {
+        "status": "not_published",
+        "views": null,
+        "engagement_rate": null,
+        "leads_attributed": null
+      },
+      "next_action": "Jesse to review script tone before recording"
+    },
+    {
+      "content_id": "cnt_2026w26_009",
+      "title": "Behind the scenes: setting up an AI voice agent for a plumbing business",
+      "content_type": "vsl_segment",
+      "campaign_theme": "Founder-led authority — process transparency",
+      "target_icp": "Trade business owner curious about AI but skeptical",
+      "funnel_stage": "top_of_funnel_authority",
+      "owner": "Jesse Allan",
+      "status": "production",
+      "priority": "medium",
+      "source_insight": "Weekly content planning — founder-led content theme for the month",
+      "platform": ["youtube", "website_vsl"],
+      "due_date": "2026-07-05",
+      "approval_status": "pending_review",
+      "distribution_channels": ["website", "youtube"],
+      "repurposing_plan": [
+        "Cut into 4 short-form clips for Instagram/TikTok",
+        "Pull audio for a podcast-style snippet",
+        "Use 2 quotes as ad hooks"
+      ],
+      "performance_metrics": {
+        "status": "not_published",
+        "views": null,
+        "engagement_rate": null,
+        "leads_attributed": null
+      },
+      "next_action": "Production Lead to finish rough cut, send to Jesse for review"
+    },
+    {
+      "content_id": "cnt_2026w25_022",
+      "title": "Database reactivation: the $0 campaign most agencies skip",
+      "content_type": "linkedin_post",
+      "campaign_theme": "Sales enablement — value proposition",
+      "target_icp": "Trade business owner with an existing but inactive client list",
+      "funnel_stage": "consideration",
+      "owner": "Jesse Allan",
+      "status": "editing",
+      "priority": "medium",
+      "source_insight": "Campaign performance review — database reactivation messaging tested well in example Meta ad copy",
+      "platform": ["linkedin"],
+      "due_date": "2026-07-03",
+      "approval_status": "pending_review",
+      "distribution_channels": ["linkedin_organic"],
+      "repurposing_plan": [
+        "Adapt as an email to the prospect list",
+        "Pull into 2 ad hook variants for testing"
+      ],
+      "performance_metrics": {
+        "status": "not_published",
+        "views": null,
+        "engagement_rate": null,
+        "leads_attributed": null
+      },
+      "next_action": "Final copy edit, then move to approval"
+    },
+    {
+      "content_id": "cnt_2026w25_018",
+      "title": "How we price AI automation work (transparent breakdown)",
+      "content_type": "blog_post",
+      "campaign_theme": "Trust and transparency",
+      "target_icp": "Trade business owner comparing pricing across agencies",
+      "funnel_stage": "consideration",
+      "owner": "Jesse Allan",
+      "status": "approval",
+      "priority": "high",
+      "source_insight": "Sales call notes: pricing transparency repeatedly raised as a trust factor (manual input)",
+      "platform": ["website_blog"],
+      "due_date": "2026-07-02",
+      "approval_status": "pending_review",
+      "distribution_channels": ["website", "email_newsletter"],
+      "repurposing_plan": [
+        "Turn into a LinkedIn post summarising the breakdown",
+        "Use as a sales call leave-behind PDF"
+      ],
+      "performance_metrics": {
+        "status": "not_published",
+        "views": null,
+        "engagement_rate": null,
+        "leads_attributed": null
+      },
+      "next_action": "Awaiting Jesse's final approval before publish"
+    },
+    {
+      "content_id": "cnt_2026w24_031",
+      "title": "Example case study: 90-day onboarding to live launch (illustrative composite, not a real client)",
+      "content_type": "case_study",
+      "campaign_theme": "Proof and credibility",
+      "target_icp": "Trade business owner in final decision stage",
+      "funnel_stage": "decision",
+      "owner": "Jesse Allan",
+      "status": "scheduled",
+      "priority": "high",
+      "source_insight": "Weekly content planning — proof content gap identified for the decision-stage funnel",
+      "platform": ["website", "linkedin"],
+      "due_date": "2026-06-28",
+      "approval_status": "approved",
+      "distribution_channels": ["website_case_studies", "linkedin_organic"],
+      "repurposing_plan": [
+        "Pull pull-quotes for ad creative",
+        "Adapt into a one-pager for sales"
+      ],
+      "performance_metrics": {
+        "status": "not_published",
+        "views": null,
+        "engagement_rate": null,
+        "leads_attributed": null
+      },
+      "next_action": "Scheduled for publish — content owner to confirm publish date manually"
+    },
+    {
+      "content_id": "cnt_2026w22_007",
+      "title": "5 signs your current marketing agency is coasting",
+      "content_type": "short_form_video",
+      "campaign_theme": "Sales enablement — objection handling",
+      "target_icp": "Trade business owner with an existing agency relationship",
+      "funnel_stage": "top_of_funnel_authority",
+      "owner": "Jesse Allan",
+      "status": "published",
+      "priority": "medium",
+      "source_insight": "Weekly content planning — recurring sales objection theme",
+      "platform": ["instagram_reels", "youtube_shorts"],
+      "due_date": "2026-06-20",
+      "approval_status": "approved",
+      "distribution_channels": ["organic_social"],
+      "repurposing_plan": [
+        "Already repurposed — see cnt_2026w23_011"
+      ],
+      "performance_metrics": {
+        "status": "published",
+        "views": 4200,
+        "engagement_rate": 0.061,
+        "leads_attributed": 3
+      },
+      "next_action": "Monitor performance for 2 more weeks before deciding on a follow-up"
+    },
+    {
+      "content_id": "cnt_2026w23_011",
+      "title": "5 signs your agency is coasting — LinkedIn carousel repurpose",
+      "content_type": "linkedin_carousel",
+      "campaign_theme": "Sales enablement — objection handling",
+      "target_icp": "Trade business owner with an existing agency relationship",
+      "funnel_stage": "top_of_funnel_authority",
+      "owner": "Jesse Allan",
+      "status": "repurposed",
+      "priority": "low",
+      "source_insight": "Repurposed from cnt_2026w22_007 — Repurposing Agent draft, approved before posting",
+      "platform": ["linkedin"],
+      "due_date": "2026-06-24",
+      "approval_status": "approved",
+      "distribution_channels": ["linkedin_organic"],
+      "repurposing_plan": [],
+      "performance_metrics": {
+        "status": "published",
+        "views": 1850,
+        "engagement_rate": 0.043,
+        "leads_attributed": 1
+      },
+      "next_action": "None — closed out, reference for future repurposing pattern"
+    },
+    {
+      "content_id": "cnt_2026w18_002",
+      "title": "Old database reactivation explainer (pre-rebrand messaging)",
+      "content_type": "blog_post",
+      "campaign_theme": "Legacy — superseded messaging",
+      "target_icp": "Trade business owner with an existing but inactive client list",
+      "funnel_stage": "consideration",
+      "owner": "Jesse Allan",
+      "status": "archived",
+      "priority": "low",
+      "source_insight": "Superseded by cnt_2026w25_022 with updated messaging",
+      "platform": ["website_blog"],
+      "due_date": "2026-05-10",
+      "approval_status": "approved",
+      "distribution_channels": [],
+      "repurposing_plan": [],
+      "performance_metrics": {
+        "status": "published",
+        "views": 620,
+        "engagement_rate": 0.018,
+        "leads_attributed": 0
+      },
+      "next_action": "None — archived, kept for reference only"
+    }
+  ]
+}

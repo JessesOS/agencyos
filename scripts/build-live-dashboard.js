@@ -270,11 +270,15 @@ function buildBriefingPage(normalized, briefingMd, generatedAt) {
   const briefingHtml = hasBriefing ? mdToHtml(briefingMd) : `<p style="color:var(--muted);">No briefing file found at <code>data/live/client-risk-briefing.output.md</code>. Run <code>npm run briefing</code> to generate one.</p>`;
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="current">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Live Briefing — AgencyOS</title>
+  <link rel="stylesheet" href="../theme/agencyos-theme.css" />
+  <!-- This page uses the legacy "Indigo" palette — see docs/theme-system.md.
+       BASE_CSS's :root block below overrides the shared theme file's
+       defaults on purpose, so this page's look is unchanged. -->
   <style>${BASE_CSS}
     .briefing-body { background: var(--surface); border: 1px solid var(--border);
       border-radius: 10px; padding: 24px 28px; }
@@ -434,6 +438,20 @@ function buildClientDashboard(normalized, generatedAt, intelligenceMap) {
       } else {
         metaSection = `<div style="margin-top:8px;font-size:11px;color:var(--orange);">Meta: missing ad account — update meta-client-map.json</div>`;
       }
+
+      // Google Ads — Sprint 17 readiness layer. No live connection yet, so
+      // "not matched" is expected and shown neutrally as "pending", never as
+      // a warning. The only actionable state is a missing customer ID.
+      if (intel.google_required) {
+        if (intel.google_status_flag === 'missing_google_customer_id') {
+          metaSection += `<div style="margin-top:6px;font-size:11px;color:var(--yellow);">Google: missing customer ID — update meta-client-map.local.json</div>`;
+        } else if (intel.google_matched) {
+          metaSection += `<div style="margin-top:6px;font-size:11px;color:var(--muted);">Google: matched (${esc(intel.google_ads_customer_id || '')})</div>`;
+        } else {
+          metaSection += `<div style="margin-top:6px;font-size:11px;color:var(--muted);">Google: pending — customer ID on file (${esc(intel.google_ads_customer_id || '')}), no live connection yet</div>`;
+        }
+      }
+
       metaSection += channelBadge;
       // Combined risk badge
       if (combinedRisk) {
@@ -470,7 +488,7 @@ function buildClientDashboard(normalized, generatedAt, intelligenceMap) {
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;font-size:12px;margin-bottom:8px;">
         <div><span style="color:var(--muted);">MRR</span> <strong>${c.mrr ? '$' + c.mrr.toLocaleString() + ' AUD' : '—'}</strong></div>
-        <div><span style="color:var(--muted);">Last contact</span> <strong>${esc(c.last_contact?.slice(0,10) || '—')}</strong>${c.days_since_contact !== null ? `<span style="color:var(--muted);"> (${c.days_since_contact}d ago)</span>` : ''}</div>
+        <div><span style="color:var(--muted);" title="Opportunity record last-updated proxy — not verified contact activity.">Opportunity last updated</span> <strong>${esc(c.opportunity_last_updated?.slice(0,10) || '—')}</strong>${c.days_since_opportunity_update !== null ? `<span style="color:var(--muted);"> (${c.days_since_opportunity_update}d ago)</span>` : ''}</div>
         <div><span style="color:var(--muted);">Go-live date</span> <strong>${esc(c.launch_date || '—')}</strong></div>
         <div><span style="color:var(--muted);">Confidence</span> ${confidenceBadge(c._meta?.confidence)}</div>
         <div><span style="color:var(--muted);">Renewal risk</span> <strong style="color:${c.renewal_risk === 'critical' ? 'var(--red)' : c.renewal_risk === 'high' ? 'var(--orange)' : 'var(--muted)'};">${esc(c.renewal_risk || 'none')}</strong></div>
@@ -490,11 +508,15 @@ function buildClientDashboard(normalized, generatedAt, intelligenceMap) {
        </div>` : '';
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="current">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Live Clients — AgencyOS</title>
+  <link rel="stylesheet" href="../theme/agencyos-theme.css" />
+  <!-- This page uses the legacy "Indigo" palette — see docs/theme-system.md.
+       BASE_CSS's :root block below overrides the shared theme file's
+       defaults on purpose, so this page's look is unchanged. -->
   <style>${BASE_CSS}</style>
 </head>
 <body>

@@ -4,6 +4,12 @@
  * Joins normalized GHL client data with normalized Meta Ads campaign data
  * to produce a unified client intelligence record per active client.
  *
+ * SPRINT 17 — also adds Google Ads readiness fields (google_required,
+ * google_matched, google_status_flag, google_ads_customer_id). This is
+ * architecture-only: there is no live Google Ads connection, so these
+ * fields work correctly whether or not data/live/google-ads.normalized.json
+ * exists. See docs/google-ads-readiness.md.
+ *
  * Usage:
  *   npm run intelligence:build
  *   node scripts/build-client-intelligence.js
@@ -11,18 +17,23 @@
  * Inputs (all local, gitignored):
  *   data/live/active-clients.normalized.json   (required)
  *   data/live/meta-ads.normalized.json         (optional — joined if present)
+ *   data/live/google-ads.normalized.json       (optional — joined if present, Sprint 17 readiness)
  *   data/meta-client-map.json                  (optional — used for account mapping)
  *
  * Output:
  *   data/live/client-intelligence.normalized.json  [gitignored]
  *
- * JOIN STRATEGY:
+ * JOIN STRATEGY (Meta):
  *   1. Direct: campaign.client_id === ghl_client.id
  *   2. Map lookup: meta-client-map.json ghl_client_id → meta_ad_account_id
  *   3. Unmatched: flagged in missing_data, still included for GHL-only analysis
  *
+ * JOIN STRATEGY (Google — readiness layer):
+ *   1. Map lookup: meta-client-map.json ghl_client_id → google_ads_customer_id
+ *   2. No live data normally exists yet — unmatched is expected, not flagged
+ *
  * READ-ONLY:
- *   Reads local files only. No API calls. No writeback to GHL or Meta.
+ *   Reads local files only. No API calls. No writeback to GHL, Meta, or Google Ads.
  */
 
 import fs from 'fs';
@@ -37,6 +48,7 @@ loadEnv({ path: path.join(ROOT, '.env'), override: true });
 
 const GHL_PATH              = path.join(ROOT, 'data', 'live', 'active-clients.normalized.json');
 const META_PATH             = path.join(ROOT, 'data', 'live', 'meta-ads.normalized.json');
+const GOOGLE_PATH           = path.join(ROOT, 'data', 'live', 'google-ads.normalized.json');
 const CLIENT_MAP_PATH       = path.join(ROOT, 'data', 'meta-client-map.json');
 const CLIENT_MAP_LOCAL_PATH = path.join(ROOT, 'data', 'meta-client-map.local.json');
 const OUTPUT_PATH           = path.join(ROOT, 'data', 'live', 'client-intelligence.normalized.json');
@@ -69,6 +81,19 @@ function loadInputs() {
     console.log('   Run: npm run meta:normalize to add Meta data');
   }
 
+  // Google Ads is Sprint 17 readiness-layer only — no live fetch exists yet,
+  // so this file is normally absent. Reading it is optional and never an
+  // error; google_required clients without it simply show as "pending".
+  let google = null;
+  if (fs.existsSync(GOOGLE_PATH)) {
+    google = JSON.parse(fs.readFileSync(GOOGLE_PATH, 'utf8'));
+    const campaignCount = google.campaigns?.length || 0;
+    const googleMode = google._meta?.data_mode || 'unknown';
+    console.log(`✓  Google Ads campaigns: ${campaignCount} records (mode: ${googleMode})`);
+  } else {
+    console.log(`   Google Ads data not found at ${path.relative(ROOT, GOOGLE_PATH)} — readiness fields only, no live connection yet`);
+  }
+
   // Prefer the gitignored local map (real client data) over the committed
   // template (placeholder only). Real client names/IDs never live in the
   // tracked data/meta-client-map.json file.
@@ -90,7 +115,7 @@ function loadInputs() {
     console.log(`   No client map at ${path.relative(ROOT, mapPath)}`);
   }
 
-  return { ghl, meta, clientMap, metaNote };
+  return { ghl, meta, google, clientMap, metaNote };
 }
 
 // ── Channel info for a GHL client ─────────────────────────────────────────────
@@ -105,9 +130,12 @@ function getChannelInfo(client, clientMap) {
   if (!mapEntry) {
     // No map entry — unknown channel mix. Treat as Meta-required (legacy
     // default) so existing unmapped clients still surface for review.
+    // Google has no such legacy default — Sprint 17 is readiness-only, so an
+    // unmapped client is simply not Google-required rather than flagged.
     return {
       channels: ['meta'],
       metaRequired: true,
+      googleRequired: false,
       mappingStatus: 'pending',
       metaAdAccountId: null,
       googleAdsCustomerId: null,
@@ -120,12 +148,43 @@ function getChannelInfo(client, clientMap) {
   return {
     channels,
     metaRequired: channels.includes('meta'),
+    googleRequired: channels.includes('google'),
     mappingStatus: mapEntry.mapping_status || 'pending',
     metaAdAccountId: mapEntry.meta_ad_account_id || null,
     googleAdsCustomerId: mapEntry.google_ads_customer_id || null,
     metaPageAccess: !!mapEntry.meta_page_access,
     mapEntry,
   };
+}
+
+// ── Match Google Ads campaigns to a GHL client ────────────────────────────────
+//
+// Sprint 17 readiness layer — google_ads_customer_id is the join key, same
+// role meta_ad_account_id plays for Meta. No live Google data exists yet, so
+// googleCampaigns is normally an empty array; this still works correctly
+// when it is.
+
+function findGoogleCampaignsForClient(client, googleCampaigns, channelInfo) {
+  if (!googleCampaigns || googleCampaigns.length === 0) return [];
+  if (!channelInfo.googleRequired) return [];
+  if (!channelInfo.googleAdsCustomerId) return [];
+
+  return googleCampaigns.filter(c => c.customer_id === channelInfo.googleAdsCustomerId);
+}
+
+// ── Derive the Google status flag for queues / dashboard ─────────────────────
+//
+// Sprint 17 readiness layer. Unlike Meta, AgencyOS does not yet have a live
+// Google Ads connection — so an unmatched campaign is expected and NOT
+// flagged as a problem. The only actionable Google signal in this phase is
+// a missing join key on a client that actually runs Google.
+//   null                            → not required, or customer ID is on file
+//   'missing_google_customer_id'    → channel is "google" but no customer ID recorded
+
+function computeGoogleStatusFlag(channelInfo) {
+  if (!channelInfo.googleRequired) return null;
+  if (!channelInfo.googleAdsCustomerId) return 'missing_google_customer_id';
+  return null;
 }
 
 // ── Match Meta campaigns to a GHL client ─────────────────────────────────────
@@ -206,7 +265,7 @@ function aggregateCampaignRiskFlags(campaigns) {
 
 function deriveDeliveryRiskFlags(client) {
   const flags = [];
-  const { stage, health_score, days_since_contact, renewal_risk, mrr, owner, launch_date } = client;
+  const { stage, health_score, days_since_opportunity_update, renewal_risk, mrr, owner, launch_date } = client;
 
   if (stage === 'urgent') {
     flags.push({
@@ -230,11 +289,15 @@ function deriveDeliveryRiskFlags(client) {
     });
   }
 
-  if (days_since_contact !== null && days_since_contact > 21) {
+  // NOT a verified contact gap — opportunity_last_updated is a proxy from
+  // opportunity.updatedAt, which GHL returns in place of real activity data.
+  // This is a data-confidence signal, not a "client hasn't been contacted"
+  // claim. See docs/client-intelligence-join.md.
+  if (days_since_opportunity_update !== null && days_since_opportunity_update > 21) {
     flags.push({
-      code: 'NO_RECENT_CONTACT',
-      severity: days_since_contact > 30 ? 'high' : 'medium',
-      detail: `No contact in ${days_since_contact} days`,
+      code: 'CONTACT_ACTIVITY_NOT_AVAILABLE',
+      severity: days_since_opportunity_update > 30 ? 'high' : 'medium',
+      detail: `Actual client contact activity is not currently available from the current GHL opportunity fetch. Opportunity record has not been updated in ${days_since_opportunity_update} days.`,
     });
   }
 
@@ -360,10 +423,180 @@ function computeMetaStatusFlag(channelInfo, metaMatched) {
   return 'missing_meta_ad_account';
 }
 
+// ── Client Source-of-Truth Hardening ──────────────────────────────────────────
+// Sprint: Client Source-of-Truth Hardening. Adds friendly, card-ready status
+// summaries and a verification checklist so every client card can show what's
+// confirmed vs. inferred vs. missing. See docs/client-source-of-truth-hardening.md.
+
+// A single friendly value for "Channel coverage" on a client card.
+function computeChannelCoverage(channelInfo) {
+  const hasMeta = channelInfo.channels.includes('meta');
+  const hasGoogle = channelInfo.channels.includes('google');
+  if (hasMeta && hasGoogle) return 'meta_and_google';
+  if (hasMeta) return 'meta_only';
+  if (hasGoogle) return 'google_only';
+  return 'none';
+}
+
+// A single friendly value for "Meta Status" on a client card — collapses
+// meta_mapping_status + meta_status_flag + meta_matched into one of:
+//   not_required | mapped | pending | no_campaigns_returned |
+//   missing_ad_account | page_access_only
+function computeMetaStatus(channelInfo, metaMatched, metaStatusFlag) {
+  if (!channelInfo.metaRequired) return 'not_required';
+  if (metaMatched) return 'mapped';
+  if (metaStatusFlag === 'meta_page_access_only') return 'page_access_only';
+  if (metaStatusFlag === 'meta_account_no_campaigns') return 'no_campaigns_returned';
+  if (metaStatusFlag === 'missing_meta_ad_account') return 'missing_ad_account';
+  return 'pending';
+}
+
+// Same idea for Google — readiness-layer only (Sprint 17), so "pending" here
+// means "no live Google connection exists yet," not an error.
+function computeGoogleStatus(channelInfo, googleMatched, googleStatusFlag) {
+  if (!channelInfo.googleRequired) return 'not_required';
+  if (googleMatched) return 'mapped';
+  if (googleStatusFlag === 'missing_google_customer_id') return 'missing_customer_id';
+  return 'pending';
+}
+
+// Specific, actionable verification items — this is what turns a vague
+// "low confidence" into something a human can actually go check. Each entry
+// is a short human-readable string, not a code, since these are meant to be
+// read directly on client cards and the Source-of-Truth Review page.
+function computeVerificationRequired(channelInfo, metaStatus, googleStatus, contactConfidence) {
+  const items = [];
+
+  if (!channelInfo.mapEntry) {
+    items.push('Verify client-channel mapping — no entry in meta-client-map.local.json');
+  }
+  if (metaStatus === 'missing_ad_account') {
+    items.push('Verify Meta ad account for this client');
+  }
+  if (metaStatus === 'page_access_only') {
+    items.push('Verify Meta ad account status — page access confirmed, no ad account found yet');
+  }
+  if (metaStatus === 'no_campaigns_returned') {
+    items.push('Verify Meta campaign status — account mapped but Meta returned no campaigns');
+  }
+  if (googleStatus === 'missing_customer_id') {
+    items.push('Verify Google Ads customer ID for this client');
+  }
+  if (channelInfo.mapEntry && channelInfo.channels.length === 0) {
+    items.push('Confirm whether this client should have any paid channel (Meta or Google)');
+  }
+  if (contactConfidence === 'unverified') {
+    items.push('Verify relationship contact source — actual contact activity is not currently fetched');
+    items.push('Confirm whether client relationship communication is logged in the agency subaccount, client subaccount, or outside GHL.');
+  }
+
+  return items;
+}
+
+// A single at-a-glance value for "is this client's record trustworthy" —
+// collapses everything else on this record into one of five buckets, most
+// severe first. Meant to be scannable on the Review page without reading
+// every column.
+//   missing_critical_source → no channel mapping at all, or a required
+//                              account ID is missing entirely
+//   needs_verification      → a specific, non-contact gap needs a human check
+//                              (Meta/Google account status, channel mapping)
+//   proxy_only               → the only open gap is the contact-activity
+//                              proxy — everything else about this client is
+//                              mapped/confirmed
+//   partial                  → some optional data missing, nothing critical
+//   healthy                  → key fields confirmed, channels mapped, no
+//                              major missing sources
+function computeSourceHealth(channelInfo, metaStatus, googleStatus, contactConfidence, missingData, verificationRequired) {
+  if (!channelInfo.mapEntry) return 'missing_critical_source';
+  if (metaStatus === 'missing_ad_account' || googleStatus === 'missing_customer_id') return 'missing_critical_source';
+
+  const nonContactVerification = verificationRequired.filter(v =>
+    !v.toLowerCase().includes('contact source') && !v.toLowerCase().includes('subaccount')
+  );
+  if (nonContactVerification.length > 0) return 'needs_verification';
+  if (contactConfidence === 'unverified') return 'proxy_only';
+  if (missingData.length > 0) return 'partial';
+  return 'healthy';
+}
+
+// Confidence specifically in the client-to-system MAPPING (not the client's
+// business health) — how much of what ties this GHL client to the rest of
+// AgencyOS (channels, Meta account, Google account) is actually confirmed
+// rather than defaulted or missing. Scored as a simple ratio across the
+// mapping facts that apply to this client, then bucketed.
+function computeMappingConfidence(client, channelInfo, metaStatus, googleStatus) {
+  // No local client-map entry at all — there is nothing to have confidence
+  // in; channels were defaulted, not confirmed.
+  if (!channelInfo.mapEntry) return 'unverified';
+
+  let score = 0;
+  let total = 0;
+
+  // GHL opportunity confidence (identity + stage + owner + MRR + date signal)
+  total++;
+  if ((client._meta?.confidence) === 'high') score++;
+
+  // Service package confidence
+  total++;
+  if (client.package) score++;
+
+  // Channel coverage confidence — explicitly mapped, not defaulted-empty
+  total++;
+  if (channelInfo.channels.length > 0 || channelInfo.mappingStatus === 'not_applicable') score++;
+
+  // Meta account mapping confidence — only counts if Meta actually applies
+  if (channelInfo.metaRequired) {
+    total++;
+    if (metaStatus === 'mapped') score++;
+  }
+
+  // Google account mapping confidence — only counts if Google actually applies
+  if (channelInfo.googleRequired) {
+    total++;
+    if (googleStatus === 'mapped') score++;
+  }
+
+  const ratio = total > 0 ? score / total : 0;
+  if (ratio === 1) return 'high';
+  if (ratio >= 0.6) return 'medium';
+  return 'low';
+}
+
+// Short provenance notes — where did each key field actually come from.
+// Not exhaustive; covers the fields most likely to be mistaken for
+// confirmed data when they're actually inferred or proxy values.
+function computeSourceNotes(client, channelInfo) {
+  const notes = [];
+
+  notes.push('opportunity_last_updated is sourced from opportunity.updatedAt — a proxy, not verified contact activity.');
+
+  if (client.package) {
+    notes.push(`service_package: GHL custom field on the opportunity record ("${client.package}").`);
+  } else {
+    notes.push('service_package: not set in GHL — inferred nowhere, left null.');
+  }
+
+  if (channelInfo.mapEntry) {
+    notes.push(`channels: manual mapping in data/meta-client-map.local.json (mapping_status: "${channelInfo.mappingStatus}").`);
+  } else {
+    notes.push('channels: no client-map entry found — defaulted to Meta-required for review, not confirmed.');
+  }
+
+  if (client.relationship_last_contact_source) {
+    notes.push(`relationship_last_contact sourced from: ${client.relationship_last_contact_source}.`);
+  } else {
+    notes.push('relationship_last_contact: no source available yet — contact_activity_available is false.');
+  }
+
+  return notes;
+}
+
 // ── Build intelligence record for one client ──────────────────────────────────
 
-function buildIntelligenceRecord(client, matchedCampaigns, metaDataMode, hasMetaFile, channelInfo) {
+function buildIntelligenceRecord(client, matchedCampaigns, metaDataMode, hasMetaFile, channelInfo, matchedGoogleCampaigns) {
   const metaMatched   = matchedCampaigns.length > 0;
+  const googleMatched = matchedGoogleCampaigns.length > 0;
   const campaignSummary = summariseCampaigns(matchedCampaigns);
   const campaignFlags   = aggregateCampaignRiskFlags(matchedCampaigns);
   const deliveryFlags   = deriveDeliveryRiskFlags(client);
@@ -371,11 +604,29 @@ function buildIntelligenceRecord(client, matchedCampaigns, metaDataMode, hasMeta
   const missingData     = identifyMissingData(client, metaMatched, channelInfo);
   const focus           = recommendedFocus(client, deliveryFlags, campaignFlags, metaMatched, channelInfo);
   const metaStatusFlag  = computeMetaStatusFlag(channelInfo, metaMatched);
+  const googleStatusFlag = computeGoogleStatusFlag(channelInfo);
+
+  const channelCoverage = computeChannelCoverage(channelInfo);
+  const metaStatus      = computeMetaStatus(channelInfo, metaMatched, metaStatusFlag);
+  const googleStatus    = computeGoogleStatus(channelInfo, googleMatched, googleStatusFlag);
+  const contactConfidence = client.contact_risk_confidence || 'unverified';
+  const verificationRequired = computeVerificationRequired(channelInfo, metaStatus, googleStatus, contactConfidence);
+  const sourceNotes = computeSourceNotes(client, channelInfo);
+  const dataConfidence = client._meta?.confidence || null;
+  const sourceHealth = computeSourceHealth(channelInfo, metaStatus, googleStatus, contactConfidence, missingData, verificationRequired);
+  const mappingConfidence = computeMappingConfidence(client, channelInfo, metaStatus, googleStatus);
 
   return {
     client_id:           client.id,
     client_name:         client.name,
     company:             client.company || null,
+
+    // Source-of-truth identity — traces every card back to the exact GHL
+    // opportunity it came from. See docs/client-source-of-truth-hardening.md.
+    ghl_opportunity_id:  client.ghl_opportunity_id || null,
+    ghl_location_id:     client.ghl_location_id || null,
+    source_pipeline:     client.source_pipeline || null,
+
     ghl_stage:           client.ghl_stage || null,
     stage:               client.stage || null,
     owner:               client.owner || null,
@@ -383,17 +634,34 @@ function buildIntelligenceRecord(client, matchedCampaigns, metaDataMode, hasMeta
     go_live_date:        client.launch_date || null,
     mrr:                 client.mrr || null,
     client_confidence:   client._meta?.confidence || null,
+    data_confidence:     dataConfidence,
+    // Explicit top-level summary fields — a scannable "is this record
+    // trustworthy" pair for the Review page. See docs/client-source-of-truth-hardening.md.
+    source_health:       sourceHealth,
+    mapping_confidence:  mappingConfidence,
     health_score:        client.health_score,
-    days_since_contact:  client.days_since_contact,
+    days_since_opportunity_update: client.days_since_opportunity_update,
+    opportunity_last_updated:      client.opportunity_last_updated || null,
+    contact_activity_available:    client.contact_activity_available ?? false,
+    relationship_contact_available:   client.contact_activity_available ?? false,
+    relationship_last_contact:        client.relationship_last_contact ?? null,
+    relationship_last_contact_source: client.relationship_last_contact_source ?? null,
+    contact_risk_confidence:          client.contact_risk_confidence || 'unverified',
+    contact_confidence:               contactConfidence,
     renewal_risk:        client.renewal_risk || null,
-    last_contact:        client.last_contact || null,
     channels:            channelInfo.channels,
+    channel_coverage:    channelCoverage,
     meta_required:        channelInfo.metaRequired,
     meta_matched:        metaMatched,
     meta_mapping_status: channelInfo.mappingStatus,
     meta_status_flag:    metaStatusFlag,
+    meta_status:         metaStatus,
     meta_account_id:     metaMatched ? matchedCampaigns[0].meta_ad_account_id : channelInfo.metaAdAccountId,
     meta_page_access:    channelInfo.metaPageAccess,
+    google_required:        channelInfo.googleRequired,
+    google_matched:         googleMatched,
+    google_status_flag:     googleStatusFlag,
+    google_status:          googleStatus,
     google_ads_customer_id: channelInfo.googleAdsCustomerId,
     meta_data_mode:      metaDataMode,
     meta_data_available: hasMetaFile,
@@ -416,6 +684,8 @@ function buildIntelligenceRecord(client, matchedCampaigns, metaDataMode, hasMeta
     delivery_risk_flags: deliveryFlags,
     combined_risk_level: combinedRisk,
     missing_data:        missingData,
+    verification_required: verificationRequired,
+    source_notes:        sourceNotes,
     recommended_focus:   focus,
   };
 }
@@ -426,20 +696,25 @@ function main() {
   console.log('\n🔗 AgencyOS — Client Intelligence Join');
   console.log('   Joins GHL client data with Meta Ads campaign data.\n');
 
-  const { ghl, meta, clientMap, metaNote } = loadInputs();
+  const { ghl, meta, google, clientMap, metaNote } = loadInputs();
 
-  const clients       = ghl.clients || [];
-  const metaCampaigns = meta?.campaigns || [];
-  const hasMetaFile   = !!meta;
+  const clients         = ghl.clients || [];
+  const metaCampaigns   = meta?.campaigns || [];
+  const googleCampaigns = google?.campaigns || [];
+  const hasMetaFile     = !!meta;
 
   let matched        = 0;
   let unmatched       = 0;
   let metaRequiredCnt = 0;
   let notApplicable   = 0;
 
+  let googleRequiredCnt = 0;
+  let googleMissingId   = 0;
+
   const intelligenceRecords = clients.map(client => {
     const channelInfo = getChannelInfo(client, clientMap);
     const campaigns = findCampaignsForClient(client, metaCampaigns, channelInfo);
+    const googleCampaignsForClient = findGoogleCampaignsForClient(client, googleCampaigns, channelInfo);
 
     if (channelInfo.metaRequired) {
       metaRequiredCnt++;
@@ -448,7 +723,12 @@ function main() {
       notApplicable++;
     }
 
-    return buildIntelligenceRecord(client, campaigns, META_DATA_MODE, hasMetaFile, channelInfo);
+    if (channelInfo.googleRequired) {
+      googleRequiredCnt++;
+      if (!channelInfo.googleAdsCustomerId) googleMissingId++;
+    }
+
+    return buildIntelligenceRecord(client, campaigns, META_DATA_MODE, hasMetaFile, channelInfo, googleCampaignsForClient);
   });
 
   // Risk summary
@@ -471,6 +751,9 @@ function main() {
       meta_matched:     matched,
       meta_unmatched:   unmatched,
       meta_not_applicable: notApplicable,
+      google_source:    google ? path.relative(ROOT, GOOGLE_PATH) : null,
+      google_required:  googleRequiredCnt,
+      google_missing_customer_id: googleMissingId,
       risk_summary:     byCombinedRisk,
     },
     clients: intelligenceRecords,
@@ -485,6 +768,11 @@ function main() {
   console.log(`   Meta not applicable: ${notApplicable} (Google-only or no Meta channel)`);
   if (unmatched > 0 && hasMetaFile) {
     console.log(`   → Update data/meta-client-map.json to link unmatched clients`);
+  }
+  console.log(`   Google required:    ${googleRequiredCnt} (channels includes "google", readiness layer — Sprint 17)`);
+  console.log(`   Google missing ID:  ${googleMissingId} (only actionable Google gap in this phase)`);
+  if (!google) {
+    console.log('   Google Ads data not connected yet — no live fetch exists (see docs/google-ads-readiness.md)');
   }
   console.log(`   Risk summary:   ${Object.entries(byCombinedRisk).map(([k,v]) => `${k}=${v}`).join('  ')}`);
   console.log(`\n✓  Written: ${path.relative(ROOT, OUTPUT_PATH)}`);

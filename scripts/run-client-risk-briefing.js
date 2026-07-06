@@ -112,9 +112,11 @@ function buildPrompt(normalized, dataSource, tasks, priorRisks) {
         ghl_stage:            c.ghl_stage,
         owner:                c.owner,
         health_score:         c.health_score,
-        days_since_contact:   c.days_since_contact,
+        days_since_opportunity_update: c.days_since_opportunity_update,
+        opportunity_last_updated:      c.opportunity_last_updated,
+        contact_activity_available:    c.contact_activity_available ?? false,
+        contact_risk_confidence:       c.contact_risk_confidence || 'unverified',
         renewal_risk:         c.renewal_risk,
-        last_contact:         c.last_contact,
         client_confidence:    c.client_confidence,
         combined_risk_level:  c.combined_risk_level,
         meta_matched:         c.meta_matched,
@@ -138,8 +140,10 @@ function buildPrompt(normalized, dataSource, tasks, priorRisks) {
         health_score_basis:   c.health_score_basis,
         sentiment:            c.sentiment,
         main_blocker:         c.main_blocker,
-        last_contact:         c.last_contact,
-        days_since_contact:   c.days_since_contact,
+        opportunity_last_updated:      c.opportunity_last_updated,
+        days_since_opportunity_update: c.days_since_opportunity_update,
+        contact_activity_available:    c.contact_activity_available ?? false,
+        contact_risk_confidence:       c.contact_risk_confidence || 'unverified',
         renewal_risk:         c.renewal_risk,
         contract_end_date:    c.contract_end_date,
         meta_cpl:             c.meta_status?.cpl ?? null,
@@ -174,6 +178,7 @@ SCOPE (non-negotiable):
 GUARDRAILS (non-negotiable):
 - READ-ONLY. You do not send messages, update GHL, pause campaigns, or take any live system action.
 - Do not invent data. If a field is null, say so. If confidence is low, disclose it.
+- days_since_opportunity_update / opportunity_last_updated reflect when the GHL opportunity RECORD last changed (a proxy), NOT verified client contact — contact_activity_available is false for every client in this dataset. Never write "hasn't been contacted," "no contact in X days," or similar as fact. Say "opportunity record not updated in X days — verify contact activity in GHL" instead.
 - Do not assert client sentiment without a direct signal in the notes or tags.
 - Maximum 3 Critical flags per briefing. If everything is critical, nothing is.
 - All draft messages must be labelled: ⚠️ DRAFT — REQUIRES HUMAN APPROVAL BEFORE SENDING

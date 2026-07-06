@@ -182,7 +182,8 @@ function main() {
   }
   if (opps.some(o => !o.lastActivityAt)) {
     console.log(`\n   ⚠️  lastActivityAt is not returned by GHL API.`);
-    console.log(`      The normalizer uses updatedAt as the last_contact proxy.`);
+    console.log(`      The normalizer uses updatedAt as the opportunity_last_updated proxy —`);
+    console.log(`      NOT verified contact activity. contact_activity_available is false.`);
   }
 
   // ── Recommendations ──────────────────────────────────────────────────────────

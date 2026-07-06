@@ -1,50 +1,56 @@
-## Client Risk Briefing — 2026-06-30
+# Client Risk Briefing — 2026-07-01
 
 ---
 
 ## 1. Executive Summary
 
-The active portfolio has one confirmed critical risk (Pristine Property Services, 15 days open with no resolution) and one high-risk client (Ace Plumbing & Gas, 7 days in-progress) — both requiring Jesse's direct attention today. The three normalized client records (Bruce Chaplin, Ben Baker, Troy Rudoll) have insufficient health and performance data to score, introducing blind spots across $2,350/month in confirmed MRR (Ben Baker's MRR is null). Total MRR with open risk flags — including Pristine and Ace — cannot be fully quantified from available data, but Pristine Property Services represents the single highest churn risk in the portfolio right now. The most urgent action today is Jesse calling Karen at Pristine Property Services before end of business — this task is due today and has been open 15 days.
+The active portfolio of 6 clients shows mixed health: one client is confirmed exiting ($2,500 MRR), one live client has gone 37 days without contact ($2,500 MRR), and three open tasks from the prior register were due yesterday (2026-06-30) with no recorded resolution. Total MRR directly at risk from confirmed churn and overdue contact is **$5,000/month minimum** — rising to **$17,500/month** if Scott Lambert ($7,500) and the paused/building accounts deteriorate. The single most urgent action today is confirming whether Jesse's personal call to Karen at Pristine Property Services (due 2026-06-30, now 1 day overdue) has occurred — if not, it must happen before end of business today.
 
 ---
 
 ## 2. Critical Client Risks
 
-**Pristine Property Services** (Health: null — no score data · MRR: null — not in normalized record · Renews: null — no contract end date in record)
-
-- **Risk signals:** Critical risk open for 15 days with no resolution as of today. Two additional tasks due today (30 June): Jesse personal call to Karen and campaign restructure plan. Goodwill retention offer also due today. No CPL, lead volume, or health score data available in the normalized record — the risk is driven entirely by open task urgency and prior register severity. Data gap prevents quantified performance signal, but the volume and due dates of open critical/high tasks indicate active churn risk.
-- **Internal action:** Jesse calls Karen personally today (2026-06-30, before 5 PM AEST). Ads Manager delivers campaign restructure plan with new targeting and creative today. Jesse prepares goodwill retention offer today before or immediately after the call.
-- **⚠️ DRAFT — REQUIRES HUMAN APPROVAL BEFORE SENDING**
-  > Hey Karen, it's Jesse from RT Digital — wanted to reach out personally today. I know the campaign hasn't been performing the way we both want it to, and I take that seriously. I've had the team working on a full restructure — new targeting, fresh creative — and I want to walk you through exactly what we're changing and why it'll move the needle. Can we jump on a quick call today or tomorrow? I also want to put something on the table to make things right. You've backed us and I want to make sure that trust is warranted.
+> **Note on health scores:** No health scores are set in GHL for any active client. Critical classification below is based on stage (Exiting), contact gaps, prior risk register severity, and open overdue tasks. This is disclosed in Section 7.
 
 ---
 
-**Ace Plumbing & Gas** (Health: null — no score data · MRR: null — not in normalized record · Renews: null — no contract end date in record)
+**Darren Oke** (Health: null · MRR: $2,500 · Stage: Exiting)
+- **Risk signals:** Client is in Exiting stage — churn confirmed unless retained. Last contact: 2026-06-05 — 26 days ago. No Meta campaign data matched (0 of 3 clients matched in live mode). MRR at risk: $2,500/month.
+- **Internal action:** Assign account owner (gr66b6GNWYSluPqUkQFH) to call Darren today, 2026-07-01, before 3pm AEST. Jesse to review call outcome and decide whether a retention offer is warranted by COB 2026-07-01.
 
-- **Risk signals:** High-priority risk open 7 days, currently in-progress. Two tasks due imminently: personal check-in message from Jesse due today (2026-06-30) and new creative brief (3 fresh ad concepts) due tomorrow (2026-07-01). No CPL or lead volume data in the normalized record to quantify campaign performance — risk is task-driven. Absence of performance data is itself a signal that reporting visibility may be a contributing issue.
-- **Internal action:** Jesse sends personal check-in message today (2026-06-30). Ads Manager completes and submits new creative brief (3 concepts) by 2026-07-01 EOD.
 - **⚠️ DRAFT — REQUIRES HUMAN APPROVAL BEFORE SENDING**
-  > Hey [Client first name], Jesse here. Just wanted to check in personally — we've got some fresh creative concepts coming your way by tomorrow and I want to make sure we're on the same page about where the campaign is heading. Is there anything specific that's been frustrating you lately that I should know about before we regroup? Happy to jump on a call this week if it's easier.
+  > Hey Darren — just reaching out personally. I can see we haven't connected in a few weeks and I want to make sure you're getting what you need from us. I know we've got you marked as winding down — before that's finalised, I'd love 10 minutes to understand where things are at and whether there's anything we should be doing differently. Are you free for a quick call today or tomorrow?
 
 ---
 
-*Note: Maximum 3 Critical flags applies. Pristine and Ace are the two active risk register entries with sufficient task signal to flag. No third client in the current data meets the critical threshold with substantiated signals.*
+**David and Evan** (Health: null · MRR: $2,500 · Stage: Live > 1 month)
+- **Risk signals:** No contact in 37 days — last contact 2026-05-25. Zero Meta campaign data matched despite live stage. No go-live date recorded in GHL. Combined risk level: at_risk. MRR at risk: $2,500/month.
+- **Internal action:** Account owner (gr66b6GNWYSluPqUkQFH) to make direct contact with David and Evan today, 2026-07-01. Confirm Meta ad account access is live and pull campaign data by 2026-07-02.
+
+- **⚠️ DRAFT — REQUIRES HUMAN APPROVAL BEFORE SENDING**
+  > Hey team — wanted to check in personally. It's been a while since we've connected and I want to make sure the campaigns are tracking the way you'd expect. Can we jump on a quick call this week? Even 15 minutes — I want to hear how things are going from your end and make sure we're delivering.
+
+---
+
+**Pristine Property Services** (Health: null · MRR: not in active pipeline data — sourced from task register only)
+- **Risk signals:** Critical open risk — 15 days open per prior register. Personal call from Jesse to Karen was due 2026-06-30 (1 day overdue). Campaign restructure plan was due 2026-06-30 (status unknown). Goodwill retention offer was due 2026-06-30 (status unknown). Three tasks overdue simultaneously on the same at-risk client.
+- **Internal action:** Jesse to confirm NOW whether the call to Karen happened. If not done: call Karen before 12pm AEST today, 2026-07-01. Ads Manager to confirm whether campaign restructure plan was delivered — if not, escalate to Jesse immediately. Retention offer: Jesse to confirm status by 10am today.
+
+- **⚠️ DRAFT — REQUIRES HUMAN APPROVAL BEFORE SENDING**
+  > Hi Karen — it's Jesse from RT Digital. I wanted to reach out personally — I know the last few weeks haven't been where either of us would want them to be, and I take that seriously. I'd love to walk you through what we've put together to fix the campaign performance and what that looks like going forward. Are you free for 20 minutes today or first thing tomorrow? I want to sort this out properly.
 
 ---
 
 ## 3. Watchlist
 
-**Troy Rudoll** (TAI - Respond · $1,100 MRR · Live · 28 days since last contact)
-Troy is a live client with $1,100 MRR and no contact in 28 days — no health score, CPL data, or GHL engagement metrics are available. Escalate to active outreach if contact is not made within the next 2 days; silence at this stage on a live account is an early churn signal.
+**Kane Bannam** (MRR: $1,000 · Stage: Paused · Last contact: 27 days ago)
+No Meta campaign data matched. The pause needs to be confirmed as intentional — if Kane didn't explicitly request it, this is a delivery gap, not a client-initiated pause. Escalation trigger: no contact by 2026-07-04 OR if Kane did not initiate the pause.
 
-**Bruce Chaplin – BCTD Management PTY LTD** (Package: null · $1,250 MRR · Onboarding · 19 days since last contact)
-In onboarding with $1,250 MRR but no package assigned, no health data, and no recorded notes or meeting summary. If onboarding milestones aren't tracked and documented in GHL this week, this client risks slipping into a disengaged state before they've seen first value.
+**Ben Baker** (MRR: null · Stage: Building · Last contact: 28 days ago)
+Meta page access exists but no ad account is linked in Meta Business Manager — this is a blocker to launch. MRR is also not set, so revenue exposure cannot be calculated. Escalation trigger: ad account not confirmed by 2026-07-03 or MRR not recorded by same date.
 
-**Ben Baker** (TAI - Scale · MRR: null · Building · 27 days since last contact)
-On the TAI - Scale package but MRR is null and last contact was 27 days ago during the build phase — if the build is stalling without contact, there's a risk of frustration before launch. Monitor for asset or approval blockers; escalate if no contact occurs by 2026-07-02.
-
-**GreenThumb Landscaping** (Assets outstanding · Pre-launch blocker)
-Funnel build is blocked pending brand assets from Sam; Delivery Lead needs to chase today (due 2026-07-01). If assets aren't received by 2026-07-02, the 2026-07-03 funnel completion deadline is at risk and launch delays will follow.
+**Scott Lambert** (MRR: $7,500 · Stage: Building · Last contact: 28 days ago)
+Highest-MRR client in this dataset. Meta ad account `act_590543094367527` is mapped but returned zero campaigns — either the account is inactive or the fetch failed. 28-day contact gap on a $7,500/month client in build phase is a risk. Escalation trigger: Meta account not confirmed active by 2026-07-02, or no contact by 2026-07-03.
 
 ---
 
@@ -52,60 +58,72 @@ Funnel build is blocked pending brand assets from Sam; Delivery Lead needs to ch
 
 | Priority | Action | Owner | Due |
 |---|---|---|---|
-| 🔴 Critical | Personal call to Karen at Pristine Property Services | Jesse | 2026-06-30 (today, before 5 PM AEST) |
-| 🔴 Critical | Deliver campaign restructure plan — new targeting + creative | Ads Manager | 2026-06-30 (today, EOD) |
-| 🔴 Critical | Prepare and present goodwill retention offer to Karen | Jesse | 2026-06-30 (today, before or after call) |
-| 🟠 High | Send personal check-in message to Ace Plumbing & Gas | Jesse | 2026-06-30 (today) |
-| 🟠 High | Complete new creative brief — 3 fresh ad concepts for Ace Plumbing & Gas | Ads Manager | 2026-07-01 |
-| 🟠 High | Chase Sam (GreenThumb Landscaping) for brand assets | Delivery Lead | 2026-07-01 |
-| 🟠 High | Complete funnel build for GreenThumb Landscaping (pending assets) | Delivery Lead | 2026-07-03 |
-| 🟠 High | Draft Gold Coast expansion proposal for Sharp Edge Electrical | Jesse | 2026-07-05 |
-| 🟠 High | Prepare second location proposal for Breezy Air Conditioning | Jesse | 2026-07-07 |
-| 🟡 Monitor | Outreach to Troy Rudoll — 28 days no contact, live client | Owner: gr66b6GNWYSluPqUkQFH (assign name) | 2026-07-02 |
-| 🟡 Monitor | Assign package and document onboarding milestones for Bruce Chaplin | Owner: LTCvdvM04WNgBk2tOAIi (assign name) | 2026-07-02 |
-| 🟡 Monitor | Contact Ben Baker — 27 days no contact during build phase | Owner: T5xlj0lScWiUkLTC1Pfi (assign name) | 2026-07-02 |
+| 🔴 Critical | Confirm whether Jesse's call to Karen (Pristine Property Services) happened. If not, call before 12pm today. | Jesse | 2026-07-01 (before 12pm AEST) |
+| 🔴 Critical | Confirm Ads Manager delivered campaign restructure plan for Pristine Property Services. If not, escalate to Jesse immediately. | Jesse / Ads Manager | 2026-07-01 (before 10am AEST) |
+| 🔴 Critical | Confirm goodwill retention offer for Pristine Property Services is prepared and ready to present to Karen. | Jesse | 2026-07-01 (before Karen call) |
+| 🟠 High | Call Darren Oke — confirm exit intent, attempt retention conversation. | Account Owner (gr66b6GNWYSluPqUkQFH) | 2026-07-01 (before 3pm AEST) |
+| 🟠 High | Contact David and Evan — 37-day contact gap on live $2,500 client. Check campaign status and Meta access. | Account Owner (gr66b6GNWYSluPqUkQFH) | 2026-07-01 |
+| 🟠 High | Send Ace Plumbing & Gas personal check-in message from Jesse (due 2026-06-30 — overdue). | Jesse | 2026-07-01 (immediate) |
+| 🟠 High | Deliver new creative brief (3 ad concepts) for Ace Plumbing & Gas — due today. | Ads Manager | 2026-07-01 |
+| 🟠 High | Confirm Kane Bannam pause is client-initiated. If not confirmed, contact to clarify. | Account Owner (gr66b6GNWYSluPqUkQFH) | 2026-07-02 |
+| 🟠 High | Investigate Scott Lambert Meta account `act_590543094367527` — confirm it's active and resolve fetch failure. | Ads Manager | 2026-07-02 |
+| 🟠 High | Chase Sam (GreenThumb Landscaping) for brand assets — due today. | Delivery Lead | 2026-07-01 |
+| 🟡 Medium | Confirm Meta ad account for Ben Baker in Meta Business Manager — page access exists but no ad account linked. | Delivery Lead / Ads Manager | 2026-07-03 |
+| 🟡 Medium | Set MRR for Ben Baker in GHL — currently null, blocking revenue-at-risk calculation. | Account Owner (T5xlj0lScWiUkLTC1Pfi) | 2026-07-03 |
+| 🟡 Medium | Record go-live dates in GHL for David and Evan, Darren Oke, Scott Lambert, Chris McBreen — all null. | Account Owner (gr66b6GNWYSluPqUkQFH) / relevant owners | 2026-07-04 |
+| 🟡 Medium | Draft Gold Coast expansion proposal for Sharp Edge Electrical. | Jesse | 2026-07-05 |
+| 🟡 Medium | Complete GreenThumb funnel build once brand assets received from Sam. | Delivery Lead | 2026-07-03 |
+| 🟡 Medium | Prepare second location proposal for Breezy Air Conditioning. | Jesse | 2026-07-07 |
 
 ---
 
 ## 5. Healthy Clients
 
-**Sharp Edge Electrical** — Low severity risk flag (new, 0 days open) relates to an expansion opportunity, not a performance problem. The open task is a Gold Coast expansion proposal due 2026-07-05, which is a growth signal. No CPL, health score, or lead data is available in the normalized records, so a full health assessment cannot be made — but the only flag is upside-oriented. Monitor for proposal acceptance as a potential MRR expansion event.
+**Chris McBreen — Strategize Partner (TAI - Scale)** (MRR: $5,000 · Stage: Building · Last contact: 1 day ago)
+Chris is the only client in this dataset with a confirmed recent contact (2026-06-30) and no delivery risk flags, giving him the cleanest profile in the active portfolio. No Meta campaigns are running yet — ad account `act_766783226508726` is mapped but returned no campaigns, which is expected at Building stage but should be confirmed active before launch. No immediate action required; continue normal build cadence.
 
-**Breezy Air Conditioning** — The only open task is preparation of a second location proposal due 2026-07-07, indicating the client is actively growing and looking to expand with RT Digital. No health score or performance data is present in the normalized records to confirm full health status. Subject to data gaps, this client presents as an upsell opportunity rather than a risk.
-
-*Note: No clients in the normalized dataset have a confirmed health score ≥ 75. The two clients above are flagged as relatively healthy based on the nature of their open tasks (growth-oriented) and absence of risk register severity flags above "low." A full healthy-client assessment requires health score data to be populated in GHL.*
+> **Note:** No clients in this dataset have health scores set in GHL. "Healthy" classification for Chris is based on contact recency and absence of risk flags only. See Section 7.
 
 ---
 
 ## 6. Draft Client Messages
 
-**Client:** Pristine Property Services · **Priority:** Critical
+**Client:** Darren Oke · **Priority:** Critical
 ⚠️ DRAFT — REQUIRES HUMAN APPROVAL BEFORE SENDING
 
-> Hey Karen, it's Jesse from RT Digital — wanted to reach out personally today. I know the campaign hasn't been performing the way we both want it to, and I take that seriously. I've had the team working on a full restructure — new targeting, fresh creative — and I want to walk you through exactly what we're changing and why it'll move the needle. Can we jump on a quick call today or tomorrow? I also want to put something on the table to make things right. You've backed us and I want to make sure that trust is warranted.
+> Hey Darren — just reaching out personally. I can see we haven't connected in a few weeks and I want to make sure you're getting what you need from us. I know we've got you marked as winding down — before that's finalised, I'd love 10 minutes to understand where things are at and whether there's anything we should be doing differently. Are you free for a quick call today or tomorrow?
 
 ---
 
-**Client:** Ace Plumbing & Gas · **Priority:** High
+**Client:** David and Evan · **Priority:** Critical
 ⚠️ DRAFT — REQUIRES HUMAN APPROVAL BEFORE SENDING
 
-> Hey [Client first name], Jesse here. Just wanted to check in personally — we've got some fresh creative concepts coming your way by tomorrow and I want to make sure we're on the same page about where the campaign is heading. Is there anything specific that's been frustrating you lately that I should know about before we regroup? Happy to jump on a call this week if it's easier.
+> Hey team — wanted to check in personally. It's been a while since we've connected and I want to make sure the campaigns are tracking the way you'd expect. Can we jump on a quick call this week? Even 15 minutes — I want to hear how things are going from your end and make sure we're delivering.
+
+---
+
+**Client:** Pristine Property Services · **Priority:** Critical
+⚠️ DRAFT — REQUIRES HUMAN APPROVAL BEFORE SENDING
+
+> Hi Karen — it's Jesse from RT Digital. I wanted to reach out personally — I know the last few weeks haven't been where either of us would want them to be, and I take that seriously. I'd love to walk you through what we've put together to fix the campaign performance and what that looks like going forward. Are you free for 20 minutes today or first thing tomorrow? I want to sort this out properly.
 
 ---
 
 ## 7. Data Gaps and Low Confidence Items
 
-**Ben Baker** — `data_confidence: medium`. MRR is null. No health score, no performance metrics (CPL, leads MTD), no GHL login data, no notes, no meeting summary. This means MRR at risk cannot be quantified and no performance-based risk assessment is possible. Risk assessment is based solely on days since contact (27) and build-stage timing. Owner ID `T5xlj0lScWiUkLTC1Pfi` — name not resolved in this dataset.
+**Health scores — all 6 clients:** Every active client has `health_score: null`. This is the most significant data gap in this briefing. All risk classification was performed using stage, contact recency, delivery risk flags, and prior register data. No numerical health scoring could be applied. Impact: Critical/Watch/Healthy classifications are directionally sound but carry lower confidence than they would with populated scores. **Recommend:** Populate health scores in GHL as a priority process improvement.
 
-**Bruce Chaplin – BCTD Management PTY LTD** — `data_confidence: high` but package field is null despite being in onboarding. No health score, no CPL or lead data, no GHL metrics, no notes, no meeting summary. The null package is a data integrity flag — either the package hasn't been assigned or wasn't recorded. Owner ID `LTCvdvM04WNgBk2tOAIi` — name not resolved.
+**MRR — Ben Baker:** `mrr: null`. Revenue at risk for this client cannot be calculated. He is on TAI - Scale package — MRR should be populated immediately by account owner T5xlj0lScWiUkLTC1Pfi.
 
-**Troy Rudoll** — `data_confidence: high` but health score is null, no CPL or lead data, no GHL open conversations or last login days, no notes or meeting summary. Despite high data confidence on the record structure, the absence of performance and engagement fields means health cannot be scored and risk is assessed on contact gap alone (28 days). Owner ID `gr66b6GNWYSluPqUkQFH` — name not resolved.
+**Meta campaign data — 0 of 3 mapped clients returned data (live mode):** Scott Lambert (`act_590543094367527`) and Chris McBreen (`act_766783226508726`) have mapped ad accounts that returned zero campaigns. Ben Baker has page access but no ad account. The fetch script (`fetch-meta-ads.js`) flagged 3 unmatched and 0 matched clients. This means no CPL, spend, lead volume, or campaign performance data is available for any client — therefore no "actual vs target" campaign metrics could be reported. All campaign health in this briefing is based on GHL stage and contact data only. **Recommend:** Resolve Meta API matching before next briefing cycle.
 
-**Pristine Property Services & Ace Plumbing & Gas** — Both appear only in the task list and prior risk register; neither has a corresponding normalized client record in the active pipeline data provided. MRR, health scores, CPL, and contract dates are all unavailable for these two clients. Risk assessments for both are entirely task-signal and register-driven, not data-driven. **This is the most significant data gap in this briefing** — both are high-to-critical risk clients with zero GHL performance data surfaced.
+**Renewal dates — all 6 clients:** `renewal_risk: null` for every client. No renewal windows could be calculated or flagged. This is a churn forecasting gap.
 
-**Sharp Edge Electrical & Breezy Air Conditioning** — Appear in open tasks only. No normalized client records provided. No MRR, health score, or performance data available. Classified as growth-signal clients based on task nature, but this cannot be confirmed without GHL data.
+**Go-live dates — David and Evan, Darren Oke, Scott Lambert, Chris McBreen:** All `launch_date: null`. Cannot calculate time-in-flight, benchmark against expected ramp, or assess whether delivery is tracking to timeline.
 
-**Owner ID resolution** — Three owner IDs (LTCvdvM04WNgBk2tOAIi, T5xlj0lScWiUkLTC1Pfi, gr66b6GNWYSluPqUkQFH) are unresolved to human names. Action assignments in Section 4 use these IDs as placeholders — Jesse should confirm who holds each account before delegating.
+**Pristine Property Services, Ace Plumbing & Gas, Sharp Edge Electrical, GreenThumb Landscaping, Breezy Air Conditioning:** These clients appear in the open tasks and prior risk register but are **not present in the active client intelligence records** fed to this briefing. Per scope rules, they have not been assessed as active clients — only their associated tasks and register entries have been surfaced. If these clients should be in the active pipeline, they need to be added to the next data pull.
+
+**Client confidence:** Ben Baker is rated `medium` confidence; all others are `high`. Ben Baker's analysis carries lower certainty due to missing MRR and no Meta account link.
 
 ---
 
@@ -114,16 +132,3 @@ Funnel build is blocked pending brand assets from Sam; Delivery Lead needs to ch
 ---
 
 This briefing is read-only output from the AgencyOS Client Risk Agent.
-
-**No messages have been sent.**
-**No records have been updated in GHL, Meta, or any live system.**
-**No pipeline stages have been changed.**
-
-Before taking any action based on this briefing:
-1. Review all recommended actions and confirm you agree with the framing
-2. Edit and personally approve any draft messages before sending
-3. Assign owners and due dates before delegating
-
-All critical escalations must be actioned by Jesse personally.
-
-*Generated by Client Risk Agent · AgencyOS · Data mode: live · 2026-06-30T09:59:39.293Z*

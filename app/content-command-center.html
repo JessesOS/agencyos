@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="current">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgencyOS — Content Command Centre</title>
+  <link rel="stylesheet" href="theme/agencyos-theme.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14;
+      --surface: #161a23;
+      --surface-2: #1e2330;
+      --surface-3: #252b3a;
+      --border: #2a3047;
+      --accent: #4f7cff;
+      --accent-dim: rgba(79, 124, 255, 0.12);
+      --green: #22c55e;
+      --green-dim: rgba(34, 197, 94, 0.12);
+      --yellow: #f59e0b;
+      --yellow-dim: rgba(245, 158, 11, 0.12);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.12);
+      --purple: #a855f7;
+      --purple-dim: rgba(168, 85, 247, 0.12);
+      --blue: #60a5fa;
+      --orange: #fb923c;
+      --text: #e2e8f0;
+      --text-muted: #64748b;
+      --text-dim: #94a3b8;
+      --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+
+    body { background: var(--bg); color: var(--text); font-family: var(--font); font-size: 14px; line-height: 1.5; min-height: 100vh; }
+
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 24px 28px 60px; }
+
+    /* ── Nav ── */
+    .agencyos-nav { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
+    .agencyos-nav a { font-size: 11px; font-weight: 600; color: var(--text-dim); text-decoration: none; padding: 5px 10px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border); }
+    .agencyos-nav a:hover { color: var(--text); border-color: var(--accent); }
+    .agencyos-nav a.current { color: var(--accent); border-color: var(--accent); background: var(--accent-dim); }
+
+    .static-banner { background: rgba(245,158,11,0.08); border: 1px solid rgba(245,158,11,0.3); border-radius: 8px; padding: 10px 16px; margin-bottom: 20px; font-size: 12px; color: #fbbf24; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .static-banner span { color: var(--text-dim); }
+    .static-banner a { color: var(--accent); }
+
+    /* ── Header ── */
+    .header { margin-bottom: 24px; }
+    .header h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 6px; }
+    .header p { font-size: 13px; color: var(--text-dim); max-width: 680px; }
+
+    /* ── Section ── */
+    .section { margin-bottom: 32px; }
+    .section-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; flex-wrap: wrap; gap: 6px; }
+    .section-title { font-size: 15px; font-weight: 700; }
+    .section-sub { font-size: 11px; color: var(--text-muted); }
+
+    /* ── Theme chips ── */
+    .theme-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .theme-chip { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; flex: 1; min-width: 220px; }
+    .theme-chip .label { font-size: 10px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px; }
+    .theme-chip .name { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .theme-chip .why { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; }
+
+    /* ── Pipeline kanban ── */
+    .kanban { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; overflow-x: auto; }
+    .kanban-col { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px; min-width: 180px; }
+    .kanban-col-head { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin-bottom: 8px; display: flex; justify-content: space-between; }
+    .kanban-card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; font-size: 11.5px; }
+    .kanban-card .t { font-weight: 600; margin-bottom: 4px; line-height: 1.4; }
+    .kanban-card .meta { font-size: 10px; color: var(--text-muted); }
+    .pill { display: inline-block; font-size: 9px; font-weight: 700; padding: 2px 7px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.04em; margin-top: 4px; }
+    .pill-high { background: var(--red-dim); color: var(--red); }
+    .pill-medium { background: var(--yellow-dim); color: var(--yellow); }
+    .pill-low { background: var(--surface-3); color: var(--text-muted); }
+
+    /* ── Card grid (approvals / distribution / repurposing) ── */
+    .card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .item-card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+    .item-card .t { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+    .item-card .d { font-size: 11.5px; color: var(--text-dim); line-height: 1.5; margin-bottom: 8px; }
+    .item-card .row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--text-muted); border-top: 1px solid var(--border); padding-top: 8px; }
+    .badge { font-size: 9px; font-weight: 700; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; }
+    .badge-approve { background: var(--purple-dim); color: var(--purple); }
+    .badge-dist { background: rgba(96,165,250,0.12); color: var(--blue); }
+    .badge-repurpose { background: var(--green-dim); color: var(--green); }
+
+    /* ── Performance table ── */
+    table { width: 100%; border-collapse: collapse; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    th { text-align: left; padding: 9px 14px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); background: var(--surface-2); border-bottom: 1px solid var(--border); }
+    td { padding: 10px 14px; font-size: 12px; border-bottom: 1px solid var(--border); color: var(--text-dim); }
+    tr:last-child td { border-bottom: none; }
+    td.tname { color: var(--text); font-weight: 600; }
+    .num-good { color: var(--green); font-weight: 700; }
+    .num-flat { color: var(--text-muted); }
+
+    .footer-note { margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-muted); }
+
+    @media (max-width: 900px) {
+      .kanban { grid-template-columns: repeat(2, 1fr); }
+      .card-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+
+    <nav class="agencyos-nav">
+      <a href="demo.html">Home</a>
+      <a href="generated/executive-summary.html">Executive</a>
+      <a href="generated/live-client-command-center.html">Clients</a>
+      <a href="generated/decision-queue.html">Decisions</a>
+      <a href="generated/problem-queue.html">Problems</a>
+      <a href="generated/live-briefing.html">Briefing</a>
+      <a href="live-data-status.html">Data Status</a>
+      <a href="content-command-center.html" class="current">Content</a>
+    </nav>
+
+    <div class="static-banner">
+      <strong>⚠ Static concept page — not live data.</strong>
+      <span>Example content pipeline for design reference. Schema: <code>data/content/content-pipeline.example.json</code>. No real client claims or case studies. Go to <a href="demo.html">AgencyOS Home</a> for live pages.</span>
+    </div>
+
+    <div class="header">
+      <h1>Content Command Centre</h1>
+      <p>Plan, produce, approve, repurpose, and measure content across the agency — founder-led authority content, client education, sales enablement, and campaign creative, all in one pipeline. Not a publishing tool: every approval and every publish action is manual, by a human.</p>
+    </div>
+
+    <!-- Weekly Themes -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">This Week's Themes</div>
+        <div class="section-sub">From the weekly content planning ritual</div>
+      </div>
+      <div class="theme-row">
+        <div class="theme-chip">
+          <div class="label">Theme 1</div>
+          <div class="name">Sales enablement — objection handling</div>
+          <div class="why">Recurring objection logged in sales call notes about prior agency experiences.</div>
+        </div>
+        <div class="theme-chip">
+          <div class="label">Theme 2</div>
+          <div class="name">Onboarding clarity</div>
+          <div class="why">Problem Queue pattern: stale-contact clusters around onboarding stage — hypothesis is unclear expectations, not neglect.</div>
+        </div>
+        <div class="theme-chip">
+          <div class="label">Theme 3</div>
+          <div class="name">Founder-led authority — process transparency</div>
+          <div class="why">Monthly founder-led content commitment from the weekly planning ritual.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Content Pipeline -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">Content Pipeline</div>
+        <div class="section-sub">Idea → Brief → Script → Production → Approval (example data)</div>
+      </div>
+      <div class="kanban">
+        <div class="kanban-col">
+          <div class="kanban-col-head"><span>Idea</span><span>1</span></div>
+          <div class="kanban-card">
+            <div class="t">Why your GHL pipeline stage matters more than your MRR field</div>
+            <div class="meta">Jesse Allan · founder_video</div>
+            <span class="pill pill-medium">Medium</span>
+          </div>
+        </div>
+        <div class="kanban-col">
+          <div class="kanban-col-head"><span>Brief</span><span>1</span></div>
+          <div class="kanban-card">
+            <div class="t">3 questions every tradie should ask before hiring an agency</div>
+            <div class="meta">Jesse Allan · short_form_video</div>
+            <span class="pill pill-high">High</span>
+          </div>
+        </div>
+        <div class="kanban-col">
+          <div class="kanban-col-head"><span>Script</span><span>1</span></div>
+          <div class="kanban-card">
+            <div class="t">What "TAI - Scale" actually includes (client education)</div>
+            <div class="meta">Production Lead · client_education_video</div>
+            <span class="pill pill-high">High</span>
+          </div>
+        </div>
+        <div class="kanban-col">
+          <div class="kanban-col-head"><span>Production</span><span>1</span></div>
+          <div class="kanban-card">
+            <div class="t">Behind the scenes: setting up an AI voice agent</div>
+            <div class="meta">Jesse Allan · vsl_segment</div>
+            <span class="pill pill-medium">Medium</span>
+          </div>
+        </div>
+        <div class="kanban-col">
+          <div class="kanban-col-head"><span>Approval</span><span>1</span></div>
+          <div class="kanban-card">
+            <div class="t">How we price AI automation work (transparent breakdown)</div>
+            <div class="meta">Jesse Allan · blog_post</div>
+            <span class="pill pill-high">High</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Approvals Needed -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">Approvals Needed</div>
+        <div class="section-sub">Nothing moves to Publish without sign-off</div>
+      </div>
+      <div class="card-grid">
+        <div class="item-card">
+          <div class="t">How we price AI automation work (transparent breakdown)</div>
+          <div class="d">Blog post, decision-stage. Approval required before publish to website + newsletter.</div>
+          <div class="row"><span class="badge badge-approve">Needs Approval</span><span>Due 2026-07-02</span></div>
+        </div>
+        <div class="item-card">
+          <div class="t">3 questions every tradie should ask before hiring an agency</div>
+          <div class="d">Short-form video brief. Approval required before Scriptwriting Agent drafts the script.</div>
+          <div class="row"><span class="badge badge-approve">Needs Approval</span><span>Due 2026-07-10</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Distribution Queue -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">Distribution Queue</div>
+        <div class="section-sub">Distribution Agent recommendation — advisory only, manual publish</div>
+      </div>
+      <div class="card-grid">
+        <div class="item-card">
+          <div class="t">Example case study: 90-day onboarding to live launch</div>
+          <div class="d">Illustrative composite, not a real client. Recommended: website case studies page + LinkedIn organic, Tuesday morning window.</div>
+          <div class="row"><span class="badge badge-dist">Scheduled</span><span>Manual publish required</span></div>
+        </div>
+        <div class="item-card">
+          <div class="t">Database reactivation: the $0 campaign most agencies skip</div>
+          <div class="d">LinkedIn post, editing stage. Recommended CTA: reply to discuss your client list.</div>
+          <div class="row"><span class="badge badge-dist">In Editing</span><span>Hold — pending approval</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Repurposing Opportunities -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">Repurposing Opportunities</div>
+        <div class="section-sub">One core asset → many drafted variants</div>
+      </div>
+      <div class="card-grid">
+        <div class="item-card">
+          <div class="t">Behind the scenes: AI voice agent setup (VSL segment)</div>
+          <div class="d">Repurposing plan: 4 short-form clips for Instagram/TikTok, 1 podcast-style audio snippet, 2 ad hook variants.</div>
+          <div class="row"><span class="badge badge-repurpose">Repurposing Agent</span><span>Pending production completion</span></div>
+        </div>
+        <div class="item-card">
+          <div class="t">5 signs your agency is coasting (published short-form)</div>
+          <div class="d">Already repurposed into a LinkedIn carousel — see content pipeline for the linked variant and its own performance.</div>
+          <div class="row"><span class="badge badge-repurpose">Repurposed</span><span>1 of 1 variant published</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Performance Signals -->
+    <div class="section">
+      <div class="section-head">
+        <div class="section-title">Content Performance Signals</div>
+        <div class="section-sub">Example metrics — feeds the weekly "Learn" step</div>
+      </div>
+      <table>
+        <thead>
+          <tr><th>Title</th><th>Type</th><th>Views</th><th>Engagement</th><th>Leads Attributed</th><th>Status</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="tname">5 signs your agency is coasting</td>
+            <td>Short-form video</td>
+            <td class="num-good">4,200</td>
+            <td class="num-good">6.1%</td>
+            <td class="num-good">3</td>
+            <td>Published</td>
+          </tr>
+          <tr>
+            <td class="tname">5 signs your agency is coasting — LinkedIn carousel</td>
+            <td>Repurposed carousel</td>
+            <td class="num-flat">1,850</td>
+            <td class="num-flat">4.3%</td>
+            <td class="num-flat">1</td>
+            <td>Published</td>
+          </tr>
+          <tr>
+            <td class="tname">Old database reactivation explainer (legacy)</td>
+            <td>Blog post</td>
+            <td class="num-flat">620</td>
+            <td class="num-flat">1.8%</td>
+            <td class="num-flat">0</td>
+            <td>Archived</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="footer-note">
+      Example data only — no real client claims, no real performance figures. Schema reference: <code>data/content/content-pipeline.example.json</code>. Workflow: <code>workflows/content-production-workflow.md</code>. Weekly ritual: <code>workflows/weekly-content-planning.md</code>. No agent in this layer publishes, schedules, or sends anything — see <code>docs/content-production-os.md</code> for the full approval model.
+    </div>
+
+  </div>
+</body>
+</html>

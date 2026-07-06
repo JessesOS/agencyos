@@ -3,8 +3,14 @@
  *
  * Sprint 15: First problem-to-action loop — Stale Client Contact Recovery.
  *
- * Detects clients in live or recently-launched stages who have not been
- * contacted in 14+ days. For each, it:
+ * IMPORTANT (data-model correction, 2026-07-01): detection is based on
+ * days_since_opportunity_update (opportunity.updatedAt), NOT verified
+ * contact/activity data — GHL does not return real contact activity in the
+ * current fetch. This is a proxy signal, not proof a client hasn't been
+ * contacted. See docs/client-intelligence-join.md.
+ *
+ * Detects clients in live or recently-launched stages whose GHL opportunity
+ * record has not been updated in 14+ days. For each, it:
  *   - builds an evidence record from GHL + Meta intelligence
  *   - proposes a recovery action
  *   - drafts an internal task for the account owner
@@ -43,8 +49,8 @@ const QUEUE_HTML_PATH = path.join(ROOT, 'app', 'generated', 'problem-queue.html'
 
 const PROBLEM_TYPES = {
   stale_contact_14_days: {
-    label: 'Stale client contact',
-    description: 'Client in live or recently-launched stage has not been contacted in 14+ days.',
+    label: 'Opportunity record not updated in 14+ days',
+    description: 'Client in live or recently-launched stage whose GHL opportunity record has not been updated in 14+ days. Proxy signal only — verify actual contact activity in GHL before treating this as client inactivity.',
   },
 };
 
@@ -110,7 +116,7 @@ function draftInternalTask(client, daysSince) {
   const company = client.company || client.client_name;
 
   const lines = [
-    `Client has not been contacted in ${daysSince} days.`,
+    `Opportunity record has not been updated in ${daysSince} days. Verify contact activity in GHL before treating this as client inactivity — actual contact activity is not currently fetched.`,
     `Stage: ${client.ghl_stage || client.stage}`,
   ];
   if (client.mrr) lines.push(`MRR: $${client.mrr.toLocaleString()}`);
@@ -118,11 +124,11 @@ function draftInternalTask(client, daysSince) {
   if (client.go_live_date) lines.push(`Go-live: ${client.go_live_date}`);
 
   return {
-    title:       `Follow up with ${company} — ${daysSince} days since last contact`,
+    title:       `Check on ${company} — opportunity not updated in ${daysSince} days`,
     description: lines.join('\n'),
     due_date:    due,
     assigned_to: 'Account owner',
-    action:      `Contact ${company} ${urgency}. Confirm delivery is on track and check if anything is needed from the client's side.`,
+    action:      `Verify recent contact activity for ${company} in GHL, then reach out ${urgency} if a check-in is actually warranted. Confirm delivery is on track and check if anything is needed from the client's side.`,
     note:        '⚠ DRAFT — not created in GHL. Requires human approval before any action is taken.',
   };
 }
@@ -184,7 +190,7 @@ function detectProblems(clients, dataSource) {
     const stage      = client.stage || '';
     const ghlStage   = client.ghl_stage || '';
     const conf       = client.client_confidence || 'low';
-    const daysSince  = client.days_since_contact;
+    const daysSince  = client.days_since_opportunity_update;
     const name       = client.client_name || client.company || 'Unknown';
 
     // Skip inactive stages
@@ -209,7 +215,8 @@ function detectProblems(clients, dataSource) {
 
     // Build evidence
     const evidence = [
-      `Last contact: ${daysAgoLabel(client.last_contact, daysSince)}`,
+      `Opportunity last updated: ${daysAgoLabel(client.opportunity_last_updated, daysSince)}`,
+      `Verify contact activity in GHL before treating this as client inactivity — actual contact activity is not currently fetched.`,
       `Stage: ${ghlStage || stage}`,
       `Data confidence: ${conf}`,
     ];
@@ -228,8 +235,8 @@ function detectProblems(clients, dataSource) {
     }
 
     const whyItMatters = daysSince >= 30
-      ? `${name} is a LIVE client with ${daysSince} days of silence. At this point, churn risk is real. A proactive check-in is overdue.`
-      : `${name} is live with no contact in ${daysSince} days. This is above the 14-day threshold. A brief check-in prevents this from becoming a relationship problem.`;
+      ? `${name} is a LIVE client whose opportunity record has not been updated in ${daysSince} days. Actual contact activity is not currently fetched — verify in GHL before assuming silence. If contact has genuinely lapsed, churn risk is real and a proactive check-in is overdue.`
+      : `${name} is live and the opportunity record has not been updated in ${daysSince} days — above the 14-day threshold. This is a data-confidence signal, not confirmed inactivity. Verify contact activity in GHL; a brief check-in may still be worthwhile.`;
 
     const proposedAction = `Contact ${name} to confirm delivery is on track, check satisfaction, and invite any questions. Send a personal message — not a broadcast.`;
 
@@ -262,8 +269,10 @@ function detectProblems(clients, dataSource) {
       _context: {
         stage,
         ghl_stage:       ghlStage,
-        days_since_contact: daysSince,
-        last_contact:    client.last_contact,
+        days_since_opportunity_update: daysSince,
+        opportunity_last_updated:      client.opportunity_last_updated,
+        contact_activity_available:    client.contact_activity_available ?? false,
+        contact_risk_confidence:       client.contact_risk_confidence || 'unverified',
         mrr:             client.mrr,
         service_package: client.service_package,
         confidence:      conf,
@@ -381,14 +390,15 @@ function buildHtml(problems, dataSource, runMeta) {
 
   const cards = totalN
     ? problems.map(problemCard).join('')
-    : `<div class="empty-state">No problems detected. All live clients have been contacted within ${STALE_DAYS} days.</div>`;
+    : `<div class="empty-state">No problems detected. All live clients' opportunity records have been updated within ${STALE_DAYS} days.</div>`;
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="current">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Problem Queue — AgencyOS</title>
+  <link rel="stylesheet" href="../theme/agencyos-theme.css" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -592,8 +602,10 @@ async function main() {
       go_live_date:       c.go_live_date,
       mrr:                c.mrr,
       client_confidence:  c._meta?.confidence || 'low',
-      days_since_contact: c.days_since_contact,
-      last_contact:       c.last_contact,
+      days_since_opportunity_update: c.days_since_opportunity_update,
+      opportunity_last_updated:      c.opportunity_last_updated,
+      contact_activity_available:    c.contact_activity_available ?? false,
+      contact_risk_confidence:       c.contact_risk_confidence || 'unverified',
       renewal_risk:       c.renewal_risk,
       delivery_risk_flags:  [],
       campaign_risk_flags:  [],
@@ -624,10 +636,10 @@ async function main() {
   if (problems.length > 0) {
     console.log(`     urgent=${urgentN}  high=${highN}  medium=${medN}`);
     problems.forEach(p => {
-      console.log(`     → [${p.priority.toUpperCase()}] ${p.client_name} — ${p._context.days_since_contact} days (${p._context.ghl_stage || p._context.stage})`);
+      console.log(`     → [${p.priority.toUpperCase()}] ${p.client_name} — ${p._context.days_since_opportunity_update} days since opportunity update (${p._context.ghl_stage || p._context.stage})`);
     });
   } else {
-    console.log('     All live/recently-launched clients contacted within 14 days.');
+    console.log('     All live/recently-launched clients have an opportunity record updated within 14 days.');
   }
 
   // Write JSON output

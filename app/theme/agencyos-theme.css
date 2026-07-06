@@ -1,0 +1,223 @@
+/**
+ * AgencyOS Theme System — theme-current (default, DO NOT change values here
+ * casually — this is what "the current AgencyOS look" means).
+ *
+ * This file is the single canonical source for AgencyOS design tokens.
+ * See docs/theme-system.md for the full audit, rollback instructions, and
+ * how an alternate theme would be added.
+ *
+ * IMPORTANT — this file is additive, not a forced rewrite:
+ *   Most existing AgencyOS pages still declare their own local `:root { }`
+ *   block inline (that was already true before this file existed). A local
+ *   `:root` block always wins over this shared file for any variable it
+ *   redefines — that's ordinary CSS cascade behaviour, not a special
+ *   mechanism. So linking this file into a page does NOT, by itself, change
+ *   anything that page already renders. It only:
+ *     1. Gives every page a single shared fallback token set to converge on
+ *        over time, without forcing that convergence today.
+ *     2. Establishes the one place an alternate theme gets built.
+ *
+ * Two palettes currently exist in AgencyOS (see docs/theme-system.md for
+ * the full breakdown). This file's `:root` block below uses the values from
+ * the newer, more widely-used "Slate Blue" palette (app/demo.html,
+ * app/generated/decision-queue.html, app/generated/problem-queue.html,
+ * app/generated/agent-jobs.html, app/content-command-center.html,
+ * app/index.html, app/client-command-center.html). The older "Indigo"
+ * palette (app/briefings.html, app/live-data-status.html,
+ * app/generated/live-briefing.html, app/generated/live-client-command-center.html,
+ * app/generated/executive-summary.html) keeps its own local `:root` values,
+ * completely unchanged by this file's existence.
+ */
+
+:root {
+  /* ── Surfaces ────────────────────────────────────────────────────── */
+  --bg: #0d0f14;
+  --surface: #161a23;
+  --surface-2: #1e2330;
+  --surface-3: #252b3a;
+  --card: var(--surface);
+  --border: #2a3047;
+
+  /* ── Text ────────────────────────────────────────────────────────── */
+  --text: #e2e8f0;
+  --text-dim: #94a3b8;
+  --text-muted: #64748b;
+
+  /* ── Accent + semantic status colours ───────────────────────────── */
+  --accent: #4f7cff;
+  --accent-dim: rgba(79, 124, 255, 0.12);
+  --info: var(--accent);
+  --info-dim: var(--accent-dim);
+
+  --green: #22c55e;
+  --green-dim: rgba(34, 197, 94, 0.12);
+  --success: var(--green);
+  --success-dim: var(--green-dim);
+
+  --yellow: #f59e0b;
+  --yellow-dim: rgba(245, 158, 11, 0.12);
+  --warning: var(--yellow);
+  --warning-dim: var(--yellow-dim);
+
+  --red: #ef4444;
+  --red-dim: rgba(239, 68, 68, 0.12);
+  --danger: var(--red);
+  --danger-dim: var(--red-dim);
+
+  /* Secondary accents used by some pages for extra categorical colour
+     (e.g. decision-queue / problem-queue priority badges) */
+  --purple: #a855f7;
+  --purple-dim: rgba(168, 85, 247, 0.12);
+  --orange: #f97316;
+  --teal: #14b8a6;
+  --blue: #60a5fa;
+
+  /* ── Typography ──────────────────────────────────────────────────── */
+  --font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mono: 'SF Mono', Menlo, 'Courier New', monospace;
+
+  /* ── Shape ───────────────────────────────────────────────────────── */
+  /* Reflects the radii already in common use across AgencyOS pages —
+     not new values invented for this pass. */
+  --radius-sm: 6px;   /* small controls, inline badges */
+  --radius-md: 10px;  /* cards, panels — the most common card radius */
+  --radius-lg: 14px;  /* hero/large surfaces */
+  --radius-pill: 20px; /* pill badges, chips */
+
+  /* ── Elevation ───────────────────────────────────────────────────── */
+  /* AgencyOS's current look is flat and border-based — surfaces are
+     separated by --border, not by box-shadow. This token exists so a
+     future alternate theme can introduce shadows without every card
+     needing a manual edit. */
+  --shadow: none;
+  --shadow-card: none;
+
+  /* ── Naming aliases ──────────────────────────────────────────────── */
+  /* A few older AgencyOS files (pre-dating this token file) use slightly
+     different variable names for the same concepts. These aliases exist
+     so any *future* file can use either name safely — they change nothing
+     for existing files, which keep their own local overrides. */
+  --surface2: var(--surface-2);
+  --surface3: var(--surface-3);
+  --muted: var(--text-muted);
+}
+
+/* ============================================================
+   ALTERNATE THEME — "Warm Editorial"
+   Brief received 2026-07-01. First-pass token translation. See the
+   "Alternate Theme Brief" section in docs/theme-system.md for the full
+   brief and the reasoning behind each value below.
+
+   Status: PREVIEW ONLY. theme-current remains the default everywhere.
+   This block only takes effect on pages that (a) link this stylesheet AND
+   (b) set <html data-theme="alternate"> AND (c) do not also declare their
+   own local :root colour block (a local :root would still win — see
+   docs/theme-system.md "How to Switch or Test an Alternate Theme").
+   ============================================================ */
+[data-theme="alternate"] {
+  /* ── Surfaces ──────────────────────────────────────────────────── */
+  /* v5: matched directly against a supplied ivory/bone paper-card
+     reference — warm ivory-cream, not the gray-neutral of v4 and not the
+     reddish cream of v3. */
+  --bg: #f5f1e3;         /* ivory / bone paper */
+  --surface: #fbf9f2;    /* warm near-white cards, same paper family as bg */
+  --surface-2: #efe9d7;  /* light stone */
+  --surface-3: #e6dfc9;  /* deeper stone/taupe */
+  --card: var(--surface);
+  --border: #e2d9bf;     /* soft stone border */
+
+  /* ── Text ──────────────────────────────────────────────────────── */
+  --text: #2b241d;       /* warm charcoal, not pure black */
+  --text-dim: #5c5142;   /* warm gray */
+  --text-muted: #948a76; /* taupe */
+
+  /* ── Accent + semantic status (earthy, muted — no neon) ──────────── */
+  --accent: #a85c3e;     /* clay / terracotta, dialled back from too-red v3 */
+  --accent-dim: rgba(168, 92, 62, 0.12);
+  --info: var(--accent);
+  --info-dim: var(--accent-dim);
+
+  --green: #6e8f5a;      /* muted sage */
+  --green-dim: rgba(110, 143, 90, 0.12);
+  --success: var(--green);
+  --success-dim: var(--green-dim);
+
+  --yellow: #b98a2e;     /* muted ochre */
+  --yellow-dim: rgba(185, 138, 46, 0.12);
+  --warning: var(--yellow);
+  --warning-dim: var(--yellow-dim);
+
+  --red: #9c3e2e;        /* muted brick, not alarm-red */
+  --red-dim: rgba(156, 62, 46, 0.12);
+  --danger: var(--red);
+  --danger-dim: var(--red-dim);
+
+  --purple: #8a6b7e;     /* muted mauve */
+  --purple-dim: rgba(138, 107, 126, 0.12);
+  --orange: #c17a3d;     /* golden clay, distinct from accent */
+  --teal: #5f8c80;       /* sage-teal */
+  --blue: #6e86a1;       /* muted stone-blue, deliberately desaturated */
+
+  /* ── Typography ────────────────────────────────────────────────── */
+  /* Fraunces (Google Fonts) — a warm, "buttery," organic soft-serif built
+     for exactly this brief. Requires the page to link the font (see
+     app/demo.html's <head>) — first external network request in AgencyOS,
+     approved explicitly for this reason. Falls back to system serifs if
+     the font fails to load. */
+  --font-serif: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  /* UI/body sans stays the existing humanist system stack — already
+     fits "clean, legible... simple sans for UI" from the brief. */
+
+  /* ── Elevation ─────────────────────────────────────────────────── */
+  /* A whisper-soft lift for a tactile, paper-like feel — deliberately
+     NOT the glossy/3D effect the brief says to avoid. */
+  --shadow-card: 0 1px 3px rgba(43, 36, 29, 0.06);
+}
+
+/* Narrowly-scoped structural touches for the Warm Editorial preview.
+   These only ever apply under [data-theme="alternate"] and only target
+   generic elements (h1) or app/demo.html's known class names — nothing
+   here reaches into theme-current or any other page. */
+[data-theme="alternate"] h1,
+[data-theme="alternate"] .hero-title {
+  font-family: var(--font-serif);
+  font-optical-sizing: auto;
+  font-weight: 500;
+  letter-spacing: -0.3px;
+}
+
+[data-theme="alternate"] .nav-card,
+[data-theme="alternate"] .secondary-card {
+  box-shadow: var(--shadow-card);
+}
+
+/* app/demo.html's hero title originally used a gradient-clipped-text
+   effect tuned for the dark theme-current background. Under the brief's
+   explicit instruction to avoid gradients/effects and favour plain,
+   confident type, this theme uses flat solid colour instead — no
+   background-clip trick at all. */
+[data-theme="alternate"] .hero-title {
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
+  -webkit-text-fill-color: unset;
+  color: var(--text);
+}
+
+[data-theme="alternate"] .hero-title span {
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
+  -webkit-text-fill-color: unset;
+  color: var(--accent);
+}
+
+/* Paper-grain texture, per review feedback — v1 (0.035 opacity) was too
+   faint, strengthened to 0.06. An inline SVG fractal-noise filter — no
+   external image, no extra network request. */
+[data-theme="alternate"] body {
+  background-color: var(--bg);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cfilter id='paperGrain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23paperGrain)' opacity='0.06'/%3E%3C/svg%3E");
+  background-repeat: repeat;
+  background-size: 200px 200px;
+}

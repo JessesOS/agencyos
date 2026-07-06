@@ -164,8 +164,10 @@ Everything starts at **`app/demo.html`** — the home page links to every other 
 | `app/generated/decision-queue.html` | `npm run decisions:build` | Daily "what needs to change today" |
 | `app/generated/problem-queue.html` | `npm run problems:build` | Approve/reject drafted client outreach |
 | `app/generated/live-briefing.html` | `npm run briefing` | Deep-read risk analysis before client calls |
+| `app/generated/agent-jobs.html` | `npm run jobs:daily` (or `node scripts/build-agent-jobs-dashboard.js`) | Observe the agentic job registry — what ran, when, status |
+| `app/generated/client-source-of-truth-review.html` | `node scripts/build-client-source-of-truth.js` | The cleanup cockpit — verify mappings, channel coverage, contact-source confidence before trusting any other page |
 
-All five pages are read-only renders of normalized GHL/Meta data. None of them write back to GHL, write back to Meta, or send a message — they only draft and recommend.
+All seven pages are read-only renders of normalized data or the job registry. None of them write back to GHL, Meta, or any external system, send a message, or trigger a job — they only draft, recommend, or report.
 
 ### Static — fixed concept/reference pages
 
@@ -175,8 +177,9 @@ All five pages are read-only renders of normalized GHL/Meta data. None of them w
 | `app/client-command-center.html` | Original per-client deep-dive concept/design reference |
 | `app/briefings.html` | Original briefing-viewer concept/design reference |
 | `app/live-data-status.html` | Explains data source health and readiness checks |
+| `app/content-command-center.html` | Content pipeline, approvals, distribution, repurposing — example data |
 
-Each static page carries a banner linking to its live, generated counterpart.
+Each static page carries a banner linking to its live, generated counterpart (where one exists).
 
 ### Docs
 
@@ -191,8 +194,19 @@ Each static page carries a banner linking to its live, generated counterpart.
 | `docs/client-intelligence-join.md` | How GHL and Meta data are joined, channel-aware Meta matching |
 | `docs/agencyos-audit-brief.md` | What AgencyOS is/isn't, evaluation criteria |
 | `docs/rich-demo-narrative.md` | Demo walkthrough script for Rich |
+| `docs/content-production-os.md` | What the Content Production OS is, inputs/outputs, human approval model |
+| `workflows/content-production-workflow.md` | Insight → Idea → ... → Publish → Repurpose → Measure → Learn loop |
+| `workflows/weekly-content-planning.md` | Weekly content planning ritual |
+| `docs/google-ads-readiness.md` | Google Ads readiness layer — architecture only, no live connection yet |
+| `docs/agentic-cron-system.md` | Agentic job model — Read → Reason → Draft → Queue → Approve, safety model |
+| `docs/theme-system.md` | `theme-current` visual system, shared tokens, rollback, alternate-theme structure |
+| `docs/client-source-of-truth-hardening.md` | Confirmed vs. inferred vs. proxy data model, how to verify a client |
 
 **Meta coverage is channel-aware.** Not every Scale client runs Meta — some are Google Ads only, some have page access but no ad account. `data/meta-client-map.local.json` (gitignored) declares each client's actual channels (`meta`, `google`, or both). Google-only Scale clients are never treated as a "missing Meta mapping" problem — see [docs/client-intelligence-join.md](docs/client-intelligence-join.md).
+
+**Google Ads is a readiness layer, not a live integration yet.** The schema, normalizer, and intelligence-join fields exist (`google_required`, `google_matched`, `google_status_flag`, `google_ads_customer_id`), but there is no live Google Ads connection, no OAuth flow, and no credentials anywhere in this repo. Meta-only clients are never treated as missing Google — see [docs/google-ads-readiness.md](docs/google-ads-readiness.md).
+
+**Scheduled work runs through the job registry, not a second pipeline.** `npm run jobs:daily` runs every `cadence: "daily"` job in `data/jobs/agencyos-jobs.example.json`, in order — but every job dispatches to the *same* existing scripts `npm run daily` already uses (`fetch-ghl-pipeline.js`, `build-decision-queue.js`, etc.). There is one source of truth for what each step does; the registry only adds structure (ownership, risk level, approval requirements, run logs) around it. No job can write to an external system — `writeback_allowed` is hard-enforced as `false` in code, not just convention. See [docs/agentic-cron-system.md](docs/agentic-cron-system.md).
 
 ---
 
@@ -714,6 +728,127 @@ npm run daily             # full 9-step run — includes decision queue automati
 ```bash
 npm run problems:build   # run problem queue independently
 npm run daily            # full 10-step run — includes problem queue automatically
+```
+
+---
+
+### Sprint 16 — Content Production OS (Completed)
+
+**Theme:** Content development, production, repurposing, and distribution as a first-class AgencyOS operating layer — planning, approvals, production visibility, and performance learning. Not auto-posting, not a replacement for human creative direction.
+
+**What was built:**
+
+- `docs/content-production-os.md` — what the content layer is, why it matters, how it fits into AgencyOS, inputs/outputs, the human approval model, and how it ties to sales, campaigns, client education, onboarding, and retention
+- `data/content/content-pipeline.example.json` — example content items covering every pipeline status (idea → archived), schema reference for a future live pipeline; demo data only, no real client claims
+- `workflows/content-production-workflow.md` — the full Insight → Idea → Brief → Script → Production → Edit → Approval → Publish → Repurpose → Measure → Learn loop, with owner/input/output/approval gate/failure mode per stage
+- `workflows/weekly-content-planning.md` — weekly ritual: review priorities, sales objections, client questions, campaign performance, Decision Queue / Problem Queue themes; choose weekly themes; assign production; approve distribution; review prior performance
+- `agents/content-strategy-agent.md` — advisory agent: business context → content themes, priorities, campaign angles, audience education and sales enablement ideas. Never publishes.
+- `agents/scriptwriting-agent.md` — draft-only agent: short-form scripts, VSL outlines, founder-led content, case study scripts, ad creative, client education and onboarding scripts. Requires human approval before use.
+- `agents/repurposing-agent.md` — draft-only agent: one core asset → LinkedIn post, Skool post, email, short-form clips, ad hooks, landing page bullets, sales talking points, internal training notes. No publishing.
+- `agents/distribution-agent.md` — advisory agent: recommends where/when/format/CTA to publish and what to hold for approval. No auto-posting, no platform API access.
+- `app/content-command-center.html` — static/demo Content Command Centre: weekly themes, content pipeline (kanban), approvals needed, distribution queue, repurposing opportunities, performance signals. "Static concept page" banner.
+- `app/demo.html` — Content Command Centre card added (Static / Concept)
+- `package.json` — `open:content` command added
+
+**Safety model:**
+- No auto-posting, no scheduling, no platform API access from any agent in this layer
+- No agent can send a message or publish content
+- Example data only — no real client case studies, no unsupported claims, no fabricated results
+- Every pipeline item requires explicit human approval before `scheduled`/`published`
+
+**Commands:**
+```bash
+npm run open:content   # open the Content Command Centre + content docs
+```
+
+---
+
+### Sprint 17 — Google Ads Readiness Layer (Completed)
+
+**Theme:** Phase 1 readiness for Google Ads as AgencyOS's second paid channel — schema, normalizer, and channel-aware intelligence-join fields, mirroring the Meta architecture. No live API credentials, no OAuth flow, no developer token, no live fetch.
+
+**What was built:**
+
+- `docs/google-ads-readiness.md` — why Google Ads is the next channel layer, why Google-only clients must not be treated as missing Meta (and vice versa), what credential setup a future live sprint would need, `google_ads_customer_id` as the join key, full safety model
+- `data/live/google-ads.raw.example.json` — example raw Google Ads payload (3 customers, 4 campaigns covering healthy/high-spend-low-conversions/paused/no-conversions scenarios). Example only — no real customer IDs, no live API call.
+- `data/live/google-ads.normalized.example.json` — committed reference output showing what the normalizer produces
+- `scripts/normalize-google-ads.js` — normalizes the example file into `customer_id`, `customer_name`, `campaign_id`, `campaign_name`, `campaign_status`, `spend`, `impressions`, `clicks`, `conversions`, `cost_per_conversion`, `risk_flags`, `risk_flag_details`. `GOOGLE_DATA_MODE=live` fails loudly — not implemented this sprint.
+- `scripts/build-client-intelligence.js` — adds `google_required`, `google_matched`, `google_status_flag`, `google_ads_customer_id` to every client intelligence record. Optionally joins `data/live/google-ads.normalized.json` if present; works correctly when it isn't (no live fetch exists). The only actionable Google flag in this phase is a missing customer ID — an unmatched campaign is never flagged, since there's no live connection to expect a match from.
+- `scripts/build-live-dashboard.js` — client cards show Google channel status (required/not required, matched/pending) neutrally — Google-only clients never see a Meta warning, and "pending" (no live connection yet) is never shown as an error
+- `scripts/build-decision-queue.js` — new `missing_google_customer_id` decision item, low priority, fires only when `google_required` is true and `google_ads_customer_id` is absent — never fires for unmatched campaign data
+
+**Safety model:**
+- No OAuth flow, no developer token, no refresh token — none exist anywhere in this repo
+- No live Google Ads API call is made or attempted
+- `GOOGLE_DATA_MODE=live` is an explicit, loud failure — not a silent no-op
+- No campaign mutation, no budget mutation — read-only on every channel, on principle
+- Example data only — no real client names, no real customer IDs
+
+**Commands:**
+```bash
+node scripts/normalize-google-ads.js          # GOOGLE_DATA_MODE defaults to example
+GOOGLE_DATA_MODE=example node scripts/normalize-google-ads.js   # explicit override
+npm run intelligence:build                    # picks up Google fields automatically
+```
+
+---
+
+### Sprint 18 — Agentic Cron / Scheduled Agent Layer (Completed)
+
+**Theme:** Formalises AgencyOS as a scheduled-agent operating system — a structured job registry where every job follows Read → Reason → Draft → Queue → Human Approval, with ownership, risk level, and audit logging. Consolidates with the existing daily pipeline rather than duplicating it: every job dispatches to the same scripts `npm run daily` already uses.
+
+**What was built:**
+
+- `docs/agentic-cron-system.md` — what an agentic cron job is and how it differs from a normal one, the Read → Reason → Draft → Queue → Approve model, why no writeback is allowed yet, how scheduled agents are observed and audited, and what "scheduled" does (and doesn't) mean in this sprint — no real OS-level cron is installed
+- `data/jobs/agencyos-jobs.example.json` — 12 job definitions (9 daily-cadence prerequisite-ordered, 3 weekly) with `job_id`, `agent`, `schedule`, `cadence`, `inputs`, `outputs`, `owner`, `approval_required`, `writeback_allowed`, `risk_level`, `last_run`/`last_status`, `failure_policy`, `escalation_policy`. Every job has `writeback_allowed: false`.
+- `scripts/run-agent-job.js` — runs a single job by `job_id`. Hard-refuses any job with `writeback_allowed: true` (code-enforced, not just a registry convention) and cross-checks every command against a fixed allowlist of existing, already-reviewed scripts before running anything. Logs every run to `data/jobs/runs/` (gitignored). Never opens a browser, sends a message, posts content, or mutates an external system.
+- `scripts/run-agentic-daily.js` — a thin, registry-driven sequencer: runs every `cadence: "daily"` job in registry order via `run-agent-job.js`. Deliberately *not* a second implementation of the pipeline — `npm run daily` (`run-daily-agencyos.js`) remains the original hand-sequenced script; this one reuses the exact same underlying scripts through the registry, so there's one source of truth for what each step does.
+- `scripts/jobs-list.js` — read-only listing of every registered job, grouped by cadence
+- `scripts/build-agent-jobs-dashboard.js` — builds `app/generated/agent-jobs.html`, a generated, read-only observation dashboard (job name, agent, cadence, owner, last status, approval required, risk level, outputs, next manual review). Nothing on the page is clickable in a way that triggers an action.
+- `package.json` — `jobs:list`, `jobs:daily`, `jobs:run` commands added
+
+**Consolidation, not duplication:** the daily-cadence jobs in the registry were extended beyond the spec's example list to include the missing prerequisite steps (`ghl-sync`, `client-intelligence-build`, `live-dashboard-build`) so that `npm run jobs:daily` produces the exact same outputs as `npm run daily` — both call the same scripts in the same dependency order, just through different entry points.
+
+**Safety model:**
+- `writeback_allowed: false` on every job — enforced in `run-agent-job.js`, independent of what the registry file claims
+- Commands are cross-checked against a fixed allowlist of existing scripts — an unknown command is refused, not attempted
+- No job opens a browser window, sends an email/message, posts content, or mutates any CRM, campaign, or budget
+- No real OS-level cron, scheduler, or recurring trigger is installed by this sprint — `schedule`/`cadence` are descriptive metadata only, every job runs manually/on-demand
+- No secrets in the job registry; scripts read `.env` the same way every existing script already does
+- `data/jobs/runs/` (run logs) is gitignored — local execution history only
+
+**Commands:**
+```bash
+npm run jobs:list                              # list every registered job
+npm run jobs:daily                              # run all daily-cadence jobs in order + rebuild the dashboard
+npm run jobs:run -- daily-executive-briefing     # run a single job by ID
+node scripts/build-agent-jobs-dashboard.js       # rebuild the jobs dashboard directly
+```
+
+---
+
+### Sprint: Client Source-of-Truth Hardening (Completed)
+
+**Theme:** This is the layer that makes AgencyOS trustworthy. A trace of one client's `last_contact` field found AgencyOS was treating `opportunity.updatedAt` as confirmed client contact — a proxy presented as a fact. This sprint doesn't just fix that one field (already corrected — see [Client Intelligence Join](docs/client-intelligence-join.md)); it generalises the principle across the whole client record: every fact on a client card is now labelled by how sure AgencyOS actually is of it — confirmed, mapped, inferred, proxy, or missing — instead of everything looking equally certain.
+
+**What was built:**
+
+- `scripts/normalize-ghl-pipeline.js` — added `ghl_opportunity_id`, `ghl_location_id`, `source_pipeline` so every record traces back to the exact GHL opportunity it came from
+- `scripts/build-client-intelligence.js` — added `channel_coverage`, `meta_status`, `google_status` (friendly, card-ready status summaries), `data_confidence`, `contact_confidence`, `relationship_contact_available` (standardised aliases), `verification_required` (specific, actionable checklist per client), and `source_notes` (short provenance strings — where each key field actually came from). `CONTACT_ACTIVITY_NOT_AVAILABLE`'s wording tightened to: *"Actual client contact activity is not currently available from the current GHL opportunity fetch. Opportunity record has not been updated in X days."*
+- `scripts/build-decision-queue.js` — new `source_of_truth_verification` decision items: data-quality/verification gaps (unmapped channels, unverified contact source, ambiguous Meta/Google requirements) are now classified separately from client-risk items, so a reviewer never mistakes "we're not sure" for "this client is at risk"
+- `app/generated/client-source-of-truth-review.html` (new, via `scripts/build-client-source-of-truth.js`) — the cleanup cockpit: one row per client showing Package, GHL Opportunity, Stage, Channels, Meta Status, Google Status, Contact Source, Data Confidence, Missing Data, Verification Needed, and Recommended Fix
+- `docs/client-source-of-truth-hardening.md` — the source-of-truth hierarchy (confirmed → mapped → inferred → proxy → missing), the full field reference, and how to verify a client end-to-end
+- `app/demo.html` — Client Source-of-Truth Review card added (Live · Generated)
+
+**Safety model:**
+- No writeback, no CRM mutation, no campaign changes, no messages sent — this sprint only adds reporting fields and a review page
+- No secrets in any new field or file
+- `app/generated/client-source-of-truth-review.html` is gitignored, same as every other generated page
+
+**Commands:**
+```bash
+npm run intelligence:build                        # now includes the new source-of-truth fields
+node scripts/build-client-source-of-truth.js       # build the Client Source-of-Truth Review page
 ```
 
 ---

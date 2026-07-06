@@ -4,7 +4,13 @@
 
 *Script: `scripts/build-problem-queue.js`*  
 *Output: `data/live/problem-queue.output.json` + `app/generated/problem-queue.html`*  
-*Last updated: 2026-06-30*
+*Last updated: 2026-07-01*
+
+---
+
+## ⚠ Data-Model Correction (2026-07-01)
+
+`stale_contact_14_days` detection uses `days_since_opportunity_update` — a proxy from `opportunity.updatedAt` — **not verified client contact activity**. GHL does not return real contact/activity data in AgencyOS's current fetch. Every problem item carries `contact_activity_available: false` and `contact_risk_confidence: "unverified"`. Read every mention of "days since contact" below as "days since the opportunity record last changed" — see [Client Intelligence Join](client-intelligence-join.md) for the full trace of why this distinction matters.
 
 ---
 
@@ -26,11 +32,11 @@ Sprint 15 implements exactly one problem type, end-to-end.
 
 ### Why this one first
 
-- **Bounded:** the detection criteria are clear and mechanical — stage and days since contact
+- **Bounded:** the detection criteria are clear and mechanical — stage and days since the opportunity record last changed
 - **Low-risk:** the worst outcome of a false positive is one unnecessary check-in message, which Jesse catches in review
-- **High-value:** missed client contact is the most common early signal of churn
-- **Uses existing data:** GHL stage + contact date are already in the normalised schema
-- **Draft-safe:** a check-in message is the safest possible draft — no commitments, no promises, no internal language
+- **High-value:** an opportunity record going quiet is a plausible early signal worth checking, even though it isn't proof of a contact gap
+- **Uses existing data:** GHL stage + `opportunity.updatedAt` are already in the normalised schema — real contact/activity data is not
+- **Draft-safe:** a check-in message is the safest possible draft — no commitments, no promises, no internal language, and (per the correction above) no assertion that the client hasn't been contacted
 
 ### Detection criteria
 
@@ -39,7 +45,7 @@ A client is flagged as `stale_contact_14_days` when all of the following are tru
 | Criterion | Value |
 |---|---|
 | Stage | `live` or `recently_launched` |
-| Days since last contact | ≥ 14 |
+| Days since opportunity record last updated | ≥ 14 |
 | Client status | Not exiting, churned, or cancelled |
 | Data confidence | Medium or high (low-confidence records are included with a warning) |
 
@@ -47,7 +53,7 @@ Stage aliases used in GHL that map to `live`: "Live > 1 month", "Live < 1 month"
 
 ### Priority thresholds
 
-| Days since contact | Priority |
+| Days since opportunity update | Priority |
 |---|---|
 | 14–29 days | Medium |
 | 30–44 days | High |
@@ -62,7 +68,7 @@ Each problem item includes:
 ### 1. Evidence record
 
 Specific, traceable data points from GHL:
-- Last contact date and number of days elapsed
+- Opportunity last-updated date and number of days elapsed, plus an explicit "verify contact activity in GHL" caveat — never presented as a confirmed contact gap
 - GHL stage (exact stage name, not just the slug)
 - Data confidence level
 - MRR (if set)
@@ -78,9 +84,9 @@ The evidence is what makes the draft credible. Every draft is grounded in real d
 A task ready to be created in GHL (manually, after approval):
 
 ```
-Title:       Follow up with [Company] — [X] days since last contact
-Action:      Contact [Company] within [timeframe]. Confirm delivery is on track
-             and check if anything is needed from the client's side.
+Title:       Check on [Company] — opportunity not updated in [X] days
+Action:      Verify recent contact activity for [Company] in GHL, then reach out
+             within [timeframe] if a check-in is actually warranted.
 Due date:    [calculated from priority — 1 business day for urgent, 2 for high/medium]
 Assign to:   Account owner
 ```
@@ -136,7 +142,8 @@ This is an explicit list of what AgencyOS does not do in Sprint 15 — and will 
 |---|---|
 | Send client messages | **Not automated. Never.** Drafts require Jesse to copy, edit, and send manually. |
 | Create GHL tasks | **Not automated.** Task drafts require Jesse to create them manually in GHL. |
-| Update GHL contact dates | **Not automated.** Last contact date updates only when GHL records are updated. |
+| Update GHL contact dates | **Not automated.** `opportunity_last_updated` only changes when GHL records are updated — AgencyOS reads it, never writes it. |
+| Fetch real contact/activity data | **Not yet.** No call to a GHL contact-activity, notes, tasks, or conversations endpoint exists — see [Client Intelligence Join](client-intelligence-join.md). |
 | Auto-approve any draft | **Not automated.** Every draft has `approval_status: pending_review` on every run. |
 | Track whether actions were taken | **Not yet.** Future sprint — outcome tracking requires a persistent approval log. |
 | Escalate without human review | **Not automated.** Escalate is an action option, not an automatic trigger. |
@@ -191,17 +198,20 @@ Each category requires its own sprint, its own sandbox test, and its own approva
 
 ---
 
-## Current Output (2026-06-30)
+## Current Output (2026-07-01)
 
-With 3 live GHL clients:
+With 6 Scale-scope GHL clients:
 
-| Client | Stage | Days since contact | Detected? |
+| Client | Stage | Days since opportunity update | Detected? |
 |---|---|---|---|
-| Troy Rudoll / Patriot Homes | Live > 1 month | 28 | ✓ Yes — medium priority |
-| Ben Baker | Building | 27 | ✗ No — not a live stage |
-| Bruce Chaplin (BCTD) | Onboarding | 19 | ✗ No — not a live stage |
+| David and Evan / MDS Solar | Live > 1 month | 37 | ✓ Yes — high priority |
+| Scott Lambert / Doctor Damp | Building | 28 | ✗ No — building stage, below the live-client evidence bar used elsewhere, but flagged separately in the Decision Queue |
+| Ben Baker | Building | 28 | ✗ No — same as above |
+| Kane Bannam | Building | 22 | ✗ No |
+| Darren Oke | Building | 21 | ✗ No |
+| Chris McBreen / Strategize Partner | Building | 1 | ✗ No — opportunity record recently updated |
 
-**1 problem item generated.** Draft task and message prepared for Troy Rudoll. Requires Jesse's review and manual execution in GHL.
+**1 problem item generated.** Draft task and message prepared for David and Evan, both carrying an explicit "verify contact activity in GHL" caveat. Requires Jesse's review and manual execution in GHL.
 
 ---
 

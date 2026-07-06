@@ -1,0 +1,104 @@
+{
+  "_source": "google_ads_api",
+  "_fetched_at": "2026-07-01T08:00:00.000Z",
+  "_date_range": { "start": "2026-06-01", "end": "2026-06-30" },
+  "_note": "EXAMPLE DATA ONLY — no real client data, no real customer IDs, no live API call was made. Used for normalizer development and demo purposes. Sprint 17 — Google Ads Readiness Layer (Phase 1, no live connection).",
+  "_api_version": "v17",
+  "customers": [
+    {
+      "id": "111-111-1111",
+      "descriptive_name": "Coastal Solar Solutions – Ads",
+      "currency_code": "AUD",
+      "time_zone": "Australia/Brisbane",
+      "manager": false,
+      "campaigns": [
+        {
+          "id": "gcamp_001",
+          "name": "CSS – Search – Solar Installer – June 2026",
+          "status": "ENABLED",
+          "advertising_channel_type": "SEARCH",
+          "campaign_budget": { "amount_micros": "100000000" },
+          "start_date": "2026-05-15",
+          "metrics": {
+            "cost_micros": "1842500000",
+            "impressions": "24800",
+            "clicks": "612",
+            "conversions": "31.0",
+            "conversions_value": "0",
+            "ctr": "2.47",
+            "average_cpc_micros": "3011000"
+          }
+        }
+      ]
+    },
+    {
+      "id": "222-222-2222",
+      "descriptive_name": "MDS Solar – Ads",
+      "currency_code": "AUD",
+      "time_zone": "Australia/Perth",
+      "manager": false,
+      "campaigns": [
+        {
+          "id": "gcamp_002",
+          "name": "MDS – Search – Residential Solar – June 2026",
+          "status": "ENABLED",
+          "advertising_channel_type": "SEARCH",
+          "campaign_budget": { "amount_micros": "80000000" },
+          "start_date": "2026-04-02",
+          "metrics": {
+            "cost_micros": "2210000000",
+            "impressions": "31900",
+            "clicks": "745",
+            "conversions": "9.0",
+            "conversions_value": "0",
+            "ctr": "2.34",
+            "average_cpc_micros": "2966000"
+          }
+        },
+        {
+          "id": "gcamp_003",
+          "name": "MDS – Display – Remarketing – June 2026",
+          "status": "PAUSED",
+          "advertising_channel_type": "DISPLAY",
+          "campaign_budget": { "amount_micros": "30000000" },
+          "start_date": "2026-03-10",
+          "metrics": {
+            "cost_micros": "0",
+            "impressions": "0",
+            "clicks": "0",
+            "conversions": "0.0",
+            "conversions_value": "0",
+            "ctr": "0.0",
+            "average_cpc_micros": "0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "333-333-3333",
+      "descriptive_name": "Outback Roofing Co – Ads",
+      "currency_code": "AUD",
+      "time_zone": "Australia/Adelaide",
+      "manager": false,
+      "campaigns": [
+        {
+          "id": "gcamp_004",
+          "name": "ORC – Search – Roof Restoration – June 2026",
+          "status": "ENABLED",
+          "advertising_channel_type": "SEARCH",
+          "campaign_budget": { "amount_micros": "50000000" },
+          "start_date": "2026-06-01",
+          "metrics": {
+            "cost_micros": "612000000",
+            "impressions": "9100",
+            "clicks": "188",
+            "conversions": "0.0",
+            "conversions_value": "0",
+            "ctr": "2.07",
+            "average_cpc_micros": "3255000"
+          }
+        }
+      ]
+    }
+  ]
+}

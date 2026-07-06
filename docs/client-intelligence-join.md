@@ -142,6 +142,29 @@ The `data/meta-client-map.json` file is the bridge between Meta ad account IDs a
 
 ---
 
+## `opportunity_last_updated` Is Not Verified Contact
+
+**Data-model correction (2026-07-01).** AgencyOS previously exposed a field called `last_contact` / `days_since_contact`, computed from `opportunity.updatedAt`. This was traced and found to be misleading: it reflects when the **GHL opportunity record** last changed (a stage move, a field edit, a status change) — not when anyone actually spoke to the client.
+
+**Why this happened:** GHL's `/opportunities/search` endpoint does not return a real `lastActivityAt` field (confirmed by direct API inspection — see `scripts/inspect-ghl-custom-fields.js`). `fetch-ghl-pipeline.js` calls only `/opportunities/pipelines` and `/opportunities/search` — no contact-detail endpoint, no notes/tasks/conversations endpoint. So `updatedAt` was used as the closest available proxy, and named `last_contact` — a name that asserted more than the data supported.
+
+**The fix:** the field is renamed to make the proxy explicit, and four new fields make the gap visible instead of hidden:
+
+| Field | Meaning |
+|---|---|
+| `opportunity_last_updated` | Renamed from `last_contact`. Still sourced from `opportunity.updatedAt` — unchanged data, honest name. |
+| `days_since_opportunity_update` | Renamed from `days_since_contact`. |
+| `contact_activity_available` | Always `false` today — no code path currently fetches real contact/activity data. |
+| `relationship_last_contact` | Always `null` today. Reserved for a real value once a contact-activity fetch layer exists. |
+| `relationship_last_contact_source` | Always `null` today. Will record which source it came from (e.g. `"ghl_contact_lastActivity"`, `"ghl_notes"`) once populated. |
+| `contact_risk_confidence` | Always `"unverified"` today. |
+
+**Everywhere this signal is used** — the `CONTACT_ACTIVITY_NOT_AVAILABLE` delivery risk flag (below), the Stale Client Contact Agent, the Decision Queue, the Executive Summary, the Client Dashboard, and the AI-drafted Risk Briefing — now says "opportunity record not updated in X days, verify contact activity in GHL" instead of "no contact in X days." See [Stale Client Contact Agent](../agents/stale-client-contact-agent.md) and [Problem-to-Action Loop](problem-to-action-loop.md) for the full detail.
+
+**Future fix:** a separate GHL contact/activity fetch layer, investigated and built in its own sprint, could populate `relationship_last_contact` from a real source (contact `lastActivity`, notes, tasks, or conversation timestamps) if the GHL API exposes one. Until that exists, `contact_activity_available` stays `false` and no code should imply otherwise.
+
+---
+
 ## Risk Scoring Logic
 
 ### Delivery Risk Flags (from GHL)
@@ -153,7 +176,7 @@ Derived in `build-client-intelligence.js` from GHL client fields:
 | `CLIENT_URGENT` | Critical | `stage === 'urgent'` |
 | `RENEWAL_RISK_CRITICAL` | Critical | `renewal_risk === 'critical'` |
 | `LOW_HEALTH_SCORE` | High | `health_score < 40` |
-| `NO_RECENT_CONTACT` | High/Medium | `days_since_contact > 30 / > 21` |
+| `CONTACT_ACTIVITY_NOT_AVAILABLE` | High/Medium | `days_since_opportunity_update > 30 / > 21` — data-confidence signal, not a confirmed contact gap (see above) |
 | `RENEWAL_RISK_HIGH` | High | `renewal_risk === 'high'` |
 | `CLIENT_EXITING` | High | `stage === 'exiting'` |
 | `BELOW_TARGET_HEALTH` | Medium | `health_score 40–59` |
@@ -214,7 +237,12 @@ This means a client can be `at_risk` due to a campaign issue even if their GHL h
       "mrr": 2200,
       "client_confidence": "high",
       "health_score": 72,
-      "days_since_contact": 8,
+      "days_since_opportunity_update": 8,
+      "opportunity_last_updated": "2026-06-23",
+      "contact_activity_available": false,
+      "relationship_last_contact": null,
+      "relationship_last_contact_source": null,
+      "contact_risk_confidence": "unverified",
       "renewal_risk": "none",
       "channels": ["meta"],
       "meta_required": true,

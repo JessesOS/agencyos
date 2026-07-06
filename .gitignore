@@ -51,3 +51,6 @@ data/meta-client-map.local.json
 
 # Generated live outputs
 data/live/*.previous.md
+
+# Agent job run logs — local execution history, not committed
+data/jobs/runs/

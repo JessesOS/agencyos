@@ -1,15 +1,21 @@
 # Stale Client Contact Agent
 
 **Category:** Customer Success / Problem-to-Action  
-**Sprint:** 15 — First Problem-to-Action Loop  
+**Sprint:** 15 — First Problem-to-Action Loop (data-model corrected 2026-07-01)  
 **Trigger:** Daily (automated as part of `npm run daily`) or on demand (`npm run problems:build`)  
 **Status:** Active — draft-only mode. No writeback.
 
 ---
 
+## ⚠ Important: This Agent Does Not Detect "No Contact"
+
+**Correction (2026-07-01):** This agent's name and original description say "stale contact," but it does **not** detect verified client contact activity. GHL's API does not return real contact/activity data in AgencyOS's current fetch (see [Client Intelligence Join](../docs/client-intelligence-join.md#opportunity_last_updated-is-not-verified-contact)). Every signal this agent uses is `opportunity_last_updated` — a proxy from `opportunity.updatedAt`, which reflects when the **opportunity record** last changed (stage move, field edit, status change), not when anyone last spoke to the client.
+
+Every problem item this agent produces carries `contact_activity_available: false` and `contact_risk_confidence: "unverified"`. Treat every detection as **"this record has gone quiet — worth checking,"** not **"this client hasn't been contacted."** The agent's own evidence and draft task text now say this explicitly (see Output Structure below) — do not act on a problem item without first checking GHL for actual contact activity.
+
 ## Purpose
 
-Detects live and recently-launched clients who have not been contacted in 14 or more days. For each client detected, the agent:
+Detects live and recently-launched clients whose GHL opportunity record has not been updated in 14 or more days. For each client detected, the agent:
 
 - Assembles the available evidence from GHL and Meta data
 - Proposes a specific recovery action
@@ -52,9 +58,9 @@ A client is included in the problem queue when **all** of the following are true
 | Field | Condition |
 |---|---|
 | `stage` | `live` OR `recently_launched` |
-| `days_since_contact` | ≥ 14 |
+| `days_since_opportunity_update` | ≥ 14 |
 | `stage` (exclusions) | NOT `exiting`, `churned`, `cancelled`, `paused` |
-| `days_since_contact` | Not null — if missing, client is excluded with a data-quality flag |
+| `days_since_opportunity_update` | Not null — if missing, client is excluded with a data-quality flag |
 
 Data confidence (high / medium / low) does not exclude a client but is included in the evidence so the reviewer knows how reliable the record is.
 
@@ -62,7 +68,7 @@ Data confidence (high / medium / low) does not exclude a client but is included 
 
 ## Priority Rules
 
-| Days since contact | Priority assigned |
+| Days since opportunity update | Priority assigned |
 |---|---|
 | 14–29 days | `medium` |
 | 30–44 days | `high` |
@@ -78,34 +84,34 @@ Each problem item written to `data/live/problem-queue.output.json`:
 
 ```json
 {
-  "problem_id": "prob_20260630_001",
+  "problem_id": "prob_20260701_001",
   "problem_type": "stale_contact_14_days",
-  "client_id": "cli_ghl_EFfxKsr4nOE7JifaAcWz",
-  "client_name": "Troy Rudoll",
-  "company": "Patriot Homes",
+  "client_id": "cli_ghl_sHBKrZdWbfMDyn3tF9g7",
+  "client_name": "Scott Lambert",
+  "company": "Doctor Damp",
   "priority": "medium",
   "evidence": [
-    "Last contact: 2026-06-02 (28 days ago)",
-    "Stage: Live > 1 month",
+    "Opportunity last updated: 2026-06-03 (28 days ago)",
+    "Verify contact activity in GHL before treating this as client inactivity — actual contact activity is not currently fetched.",
+    "Stage: Building",
     "Data confidence: high",
-    "MRR: $1,100",
-    "Service package: TAI - Respond",
-    "Go-live date: 2026-05-25"
+    "MRR: $7,500",
+    "Service package: TAI - Scale"
   ],
-  "why_it_matters": "Troy Rudoll is live with no contact in 28 days...",
-  "proposed_recovery_action": "Contact Troy Rudoll to confirm delivery is on track...",
+  "why_it_matters": "Scott Lambert is live and the opportunity record has not been updated in 28 days — above the 14-day threshold. This is a data-confidence signal, not confirmed inactivity. Verify contact activity in GHL; a brief check-in may still be worthwhile.",
+  "proposed_recovery_action": "Contact Scott Lambert to confirm delivery is on track, check satisfaction, and invite any questions. Send a personal message — not a broadcast.",
   "draft_internal_task": {
-    "title": "Follow up with Patriot Homes — 28 days since last contact",
-    "description": "...",
-    "due_date": "2026-07-02",
+    "title": "Check on Doctor Damp — opportunity not updated in 28 days",
+    "description": "Opportunity record has not been updated in 28 days. Verify contact activity in GHL before treating this as client inactivity — actual contact activity is not currently fetched.\nStage: Building\nMRR: $7,500\nService: TAI - Scale",
+    "due_date": "2026-07-03",
     "assigned_to": "Account owner",
-    "action": "Contact Patriot Homes within 48 hours...",
+    "action": "Verify recent contact activity for Doctor Damp in GHL, then reach out within 48 hours if a check-in is actually warranted.",
     "note": "⚠ DRAFT — not created in GHL. Requires human approval before any action is taken."
   },
   "draft_client_message": {
-    "to": "Patriot Homes",
-    "subject": "Checking in — Patriot Homes",
-    "body": "Hi Troy,\n\nJust wanted to touch base...",
+    "to": "Doctor Damp",
+    "subject": "Checking in — Doctor Damp",
+    "body": "Hi Scott,\n\nJust wanted to touch base...",
     "channel": "GHL conversation or email — confirm preferred channel before sending",
     "note": "⚠ DRAFT — not sent. Edit before use. Requires human approval before sending."
   },
@@ -119,10 +125,18 @@ Each problem item written to `data/live/problem-queue.output.json`:
     "escalate"
   ],
   "human_approval_required": true,
-  "created_at": "2026-06-30T...",
-  "source_files": ["data/live/client-intelligence.normalized.json"]
+  "created_at": "2026-07-01T...",
+  "source_files": ["data/live/client-intelligence.normalized.json"],
+  "_context": {
+    "days_since_opportunity_update": 28,
+    "opportunity_last_updated": "2026-06-03",
+    "contact_activity_available": false,
+    "contact_risk_confidence": "unverified"
+  }
 }
 ```
+
+Note: `draft_client_message` never mentions the contact gap at all — it's a generic, genuine check-in. The unverified-proxy caveat only appears in `evidence`, `why_it_matters`, and `draft_internal_task` (internal-facing text), never in what would actually be sent to the client.
 
 ---
 
@@ -130,9 +144,9 @@ Each problem item written to `data/live/problem-queue.output.json`:
 
 The draft internal task is generated from a template. The agent fills in:
 
-- **Title:** `Follow up with [Company] — [X] days since last contact`
+- **Title:** `Check on [Company] — opportunity not updated in [X] days`
 - **Due date:** 1 business day from today for urgent/high; 2 business days for medium
-- **Action:** Contextualised instruction to contact the client, confirm delivery status, check what the client needs
+- **Action:** Instruction to *verify contact activity in GHL first*, then contact the client only if a check-in is actually warranted
 - **Assigned to:** "Account owner" (GHL user name resolution is a future sprint)
 
 ### What the draft task must NOT contain
@@ -176,8 +190,9 @@ The draft message is generated from a template. The agent fills in:
 ### Detection guardrails
 
 - Never flag a client in an exit, churn, or cancelled stage — contact is irrelevant
-- Never flag a client with `days_since_contact: null` without surfacing the data gap explicitly
+- Never flag a client with `days_since_opportunity_update: null` without surfacing the data gap explicitly
 - Apply the 14-day threshold strictly — do not lower it without a new sprint spec
+- Never present `opportunity_last_updated` as verified contact activity — every problem item's evidence and internal-task text must include an explicit "verify contact activity in GHL" caveat
 
 ### Draft guardrails
 
@@ -216,6 +231,7 @@ When the sprint roadmap advances to Level 4 (human-approved writeback), this age
 
 | Extension | Precondition |
 |---|---|
+| **Real contact/activity fetch layer** — pull actual GHL contact last-activity, notes, tasks, or conversation data so this agent can detect real contact gaps, not just opportunity-record staleness | New GHL API investigation: does `/contacts/{id}` or `/conversations` expose usable activity timestamps? See [Client Intelligence Join](../docs/client-intelligence-join.md) |
 | Automatic GHL task creation after approval | Approval UI + audit trail + sandbox testing complete |
 | Message queuing in GHL after approval | Same as above, plus channel confirmation step |
 | Outcome tracking (was the problem resolved?) | Persistent approval log + re-detection logic |

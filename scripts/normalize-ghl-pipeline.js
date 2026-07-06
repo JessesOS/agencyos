@@ -192,11 +192,13 @@ function calculateHealthScore(client, metaCampaign) {
   let deductions = 0;
   let dataPoints = 0;
 
-  // Days since last contact
-  if (client.last_contact) {
-    const daysSince = daysSinceDate(client.last_contact);
+  // Days since the opportunity record was last updated — a proxy signal,
+  // NOT verified contact activity. GHL does not return real contact/activity
+  // data in the current fetch. See docs/client-intelligence-join.md.
+  if (client.opportunity_last_updated) {
+    const daysSince = daysSinceDate(client.opportunity_last_updated);
     dataPoints++;
-    if (daysSince > 14) { deductions += 20; signals.push(`no_contact_${daysSince}d`); }
+    if (daysSince > 14) { deductions += 20; signals.push(`no_opportunity_update_${daysSince}d`); }
     else if (daysSince > 7) { deductions += 8; }
   }
 
@@ -299,7 +301,12 @@ function normalizeFromMockData(rawClients) {
       notes: 'Mock data — not from a live system',
     },
     ...c,
-    days_since_contact: c.last_contact ? daysSinceDate(c.last_contact) : null,
+    opportunity_last_updated: c.opportunity_last_updated || c.last_contact || null,
+    days_since_opportunity_update: (c.opportunity_last_updated || c.last_contact) ? daysSinceDate(c.opportunity_last_updated || c.last_contact) : null,
+    contact_activity_available: false,
+    relationship_last_contact: null,
+    relationship_last_contact_source: null,
+    contact_risk_confidence: 'unverified',
   }));
 }
 
@@ -418,7 +425,8 @@ function normalizeFromGHLExport(raw) {
     const cf = opp.custom_fields || {};
     const parsed = opp._parsed || {};  // shortcuts set by convertLiveApiToExportFormat
 
-    // last_contact: use last_activity_at (proxy from updatedAt in live mode)
+    // opportunity_last_updated: use last_activity_at (proxy from updatedAt in
+    // live mode) — NOT verified contact activity. See docs/client-intelligence-join.md.
     const lastActivityDate = toISODate(opp.last_activity_at);
     const daysSince = daysSinceDate(lastActivityDate);
     const metaCampaign = metaCampaigns.find(m => m.client_opp_id === opp.id) || null;
@@ -448,7 +456,7 @@ function normalizeFromGHLExport(raw) {
 
     const { score: healthScore, basis: healthBasis } = calculateHealthScore(
       {
-        last_contact: lastActivityDate,
+        opportunity_last_updated: lastActivityDate,
         renewal_risk: cf.renewal_risk || null,
         main_blocker: cf.blocker || null,
       },
@@ -471,7 +479,7 @@ function normalizeFromGHLExport(raw) {
     if (!owner)      missingFields.push('owner');
     if (!launchDate) missingFields.push('launch_date');
     if (!metaCampaign) missingFields.push('meta_status');
-    if (!lastActivityDate) missingFields.push('last_contact');
+    if (!lastActivityDate) missingFields.push('opportunity_last_updated');
 
     let confidence;
     const hasIdentity  = !!(opp.name && mappedStage);
@@ -488,7 +496,7 @@ function normalizeFromGHLExport(raw) {
 
     return {
       _meta: {
-        schema_version: '1.1',
+        schema_version: '1.2',
         source: raw._source === 'ghl_live_api' ? 'ghl_live_api' : (raw._example ? 'ghl_export_example' : 'ghl_export'),
         source_record_id: opp.id,
         normalized_at: new Date().toISOString(),
@@ -508,6 +516,12 @@ function normalizeFromGHLExport(raw) {
       package: servicePackage,
       mrr,
 
+      // Source-of-truth identity — traces every client record back to the
+      // exact GHL opportunity it came from. See docs/client-source-of-truth-hardening.md.
+      ghl_opportunity_id: opp.id,
+      ghl_location_id: raw._location_id || null,
+      source_pipeline: opp.pipeline_name || opp.pipeline_id || null,
+
       stage: mappedStage || 'unknown',
       ghl_stage: opp.stage_name || null,
       owner,
@@ -524,10 +538,21 @@ function normalizeFromGHLExport(raw) {
       main_blocker: cf.blocker || null,
       next_action: null,
 
-      last_contact: lastActivityDate,
-      days_since_contact: daysSince,
+      // opportunity_last_updated is a proxy from opportunity.updatedAt — GHL
+      // does not return real contact/activity data in the current fetch.
+      // It is NOT the same as verified last client contact. See
+      // docs/client-intelligence-join.md and docs/ghl-custom-field-mapping.md.
+      opportunity_last_updated: lastActivityDate,
+      days_since_opportunity_update: daysSince,
       renewal_risk: cf.renewal_risk || null,
       last_status_notes: statusNotes,
+
+      // Real contact/activity fields — not yet fetched from GHL. See
+      // docs/client-intelligence-join.md "Future: Real Contact Activity".
+      contact_activity_available: false,
+      relationship_last_contact: null,
+      relationship_last_contact_source: null,
+      contact_risk_confidence: 'unverified',
 
       ghl_status: {
         sub_account: cf.ghl_sub_account ? 'active' : 'unknown',

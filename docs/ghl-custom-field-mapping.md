@@ -46,8 +46,8 @@ To discover new field IDs: `npm run ghl:inspect-fields`
 | `contact.email` | `contact_email` | |
 | `contact.phone` | `contact_phone` | |
 | `contact.tags` | `tags` | Used for industry and location inference |
-| `updatedAt` | `last_contact` | GHL does not return `lastActivityAt` — `updatedAt` is used as proxy |
-| `lastStageChangeAt` | fallback `last_contact` | Used if `updatedAt` is missing |
+| `updatedAt` | `opportunity_last_updated` | GHL does not return `lastActivityAt` — `updatedAt` is used as proxy. **Not verified contact activity** — `contact_activity_available` is `false`. See [Client Intelligence Join](client-intelligence-join.md). |
+| `lastStageChangeAt` | fallback `opportunity_last_updated` | Used if `updatedAt` is missing |
 | `closeDate` | `contract_end_date` | Not populated for any current clients — set in GHL |
 | `_resolved.stage_name` | `ghl_stage` | Set by fetch script from pipeline definitions |
 | `status` | used in exclusion filter | `open` = included; `won`/`lost` = excluded |

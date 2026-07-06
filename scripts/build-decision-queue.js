@@ -75,7 +75,7 @@ function detectDecisions(clients) {
     const stage     = client.stage || '';
     const mrr       = client.mrr || 0;
     const mrrLabel  = mrr ? `$${mrr.toLocaleString()} MRR` : 'MRR unknown';
-    const daysSince = client.days_since_contact;
+    const daysSince = client.days_since_opportunity_update;
     const risk      = client.combined_risk_level;
     const conf      = client.client_confidence || 'low';
 
@@ -117,43 +117,43 @@ function detectDecisions(clients) {
       }));
     }
 
-    // 3. Live client — no contact in 21+ days
+    // 3. Live client — opportunity record not updated in 21+ days
     if (stage === 'live' && daysSince !== null && daysSince >= 21) {
       decisions.push(makeDecision({
         client_name: name,
-        decision_type: 'no_recent_contact_live_client',
+        decision_type: 'opportunity_not_updated_live_client',
         priority: daysSince >= 30 ? 'high' : 'medium',
-        why_it_matters: `${name} is a LIVE client with no contact in ${daysSince} days. Live clients without regular check-ins churn quietly.`,
+        why_it_matters: `${name} is a LIVE client whose opportunity record has not been updated in ${daysSince} days. Verify contact activity in GHL before treating this as client inactivity — actual contact activity is not currently fetched. If genuinely quiet, live clients without regular check-ins churn silently.`,
         evidence: [
-          `Last contact: ${client.last_contact || 'unknown'}`,
+          `Opportunity last updated: ${client.opportunity_last_updated || 'unknown'}`,
           `Stage: ${stage}`,
           mrrLabel,
         ],
         recommended_decision: daysSince >= 30
-          ? 'Send a personal check-in message or call within 24 hours.'
-          : 'Schedule a check-in within the next 3 business days.',
+          ? 'Verify contact activity in GHL, then send a personal check-in message or call within 24 hours if warranted.'
+          : 'Verify contact activity in GHL, then schedule a check-in within the next 3 business days if warranted.',
         recommended_owner: 'Account owner',
-        suggested_next_action: `Draft a short check-in to ${name} — reference what's been delivered recently and invite them to share any feedback or questions.`,
+        suggested_next_action: `Check GHL for recent contact activity on ${name}. If it's genuinely gone quiet, draft a short check-in — reference what's been delivered recently and invite them to share any feedback or questions.`,
         human_approval_required: true,
         source: 'delivery-risk-flags',
       }));
     }
 
-    // 4. Building or onboarding — no contact in 14+ days
+    // 4. Building or onboarding — opportunity record not updated in 14+ days
     if ((stage === 'building' || stage === 'onboarding') && daysSince !== null && daysSince >= 14) {
       decisions.push(makeDecision({
         client_name: name,
-        decision_type: 'no_recent_contact_active_build',
+        decision_type: 'opportunity_not_updated_active_build',
         priority: daysSince >= 21 ? 'high' : 'medium',
-        why_it_matters: `${name} is in the ${stage} stage but hasn't been contacted in ${daysSince} days. Active builds stall when communication gaps open.`,
+        why_it_matters: `${name} is in the ${stage} stage and the opportunity record hasn't been updated in ${daysSince} days. Verify contact activity in GHL before treating this as client inactivity — actual contact activity is not currently fetched. If genuinely quiet, active builds stall when communication gaps open.`,
         evidence: [
-          `Last contact: ${client.last_contact || 'unknown'}`,
+          `Opportunity last updated: ${client.opportunity_last_updated || 'unknown'}`,
           `Stage: ${stage}`,
-          `Days without contact: ${daysSince}`,
+          `Days since opportunity update: ${daysSince}`,
         ],
-        recommended_decision: 'Reach out with a progress update or asset request within 48 hours.',
+        recommended_decision: 'Verify contact activity in GHL, then reach out with a progress update or asset request within 48 hours if warranted.',
         recommended_owner: 'Account owner',
-        suggested_next_action: `Send a brief message to ${name}: what's done, what's next, and anything you need from them to keep moving.`,
+        suggested_next_action: `Check GHL for recent contact activity on ${name}. If it's genuinely stalled, send a brief message: what's done, what's next, and anything you need from them to keep moving.`,
         human_approval_required: true,
         source: 'delivery-risk-flags',
       }));
@@ -273,6 +273,55 @@ function detectDecisions(clients) {
           source: 'data-quality',
         }));
       }
+    }
+
+    // 8b. Missing Google Ads customer ID — Sprint 17 readiness layer.
+    // Unlike Meta, this is the ONLY Google decision item: it fires only when
+    // the client actually runs Google (google_required) and the join key
+    // itself is absent. It never fires just because no live Google campaign
+    // data was matched — there is no live Google connection yet, so an
+    // unmatched campaign is expected, not a problem to flag.
+    if (client.google_required && !client.google_ads_customer_id) {
+      decisions.push(makeDecision({
+        client_name: name,
+        decision_type: 'missing_google_customer_id',
+        priority: 'low',
+        why_it_matters: `${name} runs Google Ads but has no Google Ads customer ID on file. This is a readiness gap, not an urgent issue — AgencyOS has no live Google Ads connection yet (Sprint 17), so this only affects future reporting once that connection exists.`,
+        evidence: [
+          `Stage: ${stage}`,
+          mrrLabel,
+          'channels includes "google", google_ads_customer_id: none',
+        ],
+        recommended_decision: `Add ${name}'s Google Ads customer ID to data/meta-client-map.local.json when convenient.`,
+        recommended_owner: 'Jesse Allan',
+        suggested_next_action: `Find the Google Ads customer ID for ${name} (format: XXX-XXX-XXXX). Add to data/meta-client-map.local.json. No live fetch exists yet — this is for future readiness only.`,
+        human_approval_required: false,
+        source: 'data-quality',
+      }));
+    }
+
+    // 8c. Source-of-truth verification items — client-channel mapping and
+    // relationship-contact-source gaps that don't already have a dedicated
+    // rule above (missing Meta/Google account IDs are covered by 8/8b — skip
+    // those here to avoid duplicate items for the same underlying gap).
+    // These are explicitly DATA-QUALITY items, not client-risk items: the
+    // uncertainty is in what AgencyOS knows, not in the client relationship.
+    // See docs/client-source-of-truth-hardening.md.
+    const alreadyCovered = /Meta ad account|Google Ads customer ID/i;
+    for (const item of (client.verification_required || [])) {
+      if (alreadyCovered.test(item)) continue;
+      decisions.push(makeDecision({
+        client_name: name,
+        decision_type: 'source_of_truth_verification',
+        priority: 'low',
+        why_it_matters: `${name} has a data-quality gap, not a confirmed client-risk signal: ${item}. Downstream Decision Queue / Problem Queue items for this client should be read with this uncertainty in mind until verified.`,
+        evidence: [item, `Stage: ${stage}`, `Data confidence: ${conf}`],
+        recommended_decision: item,
+        recommended_owner: 'Jesse Allan',
+        suggested_next_action: `Review ${name} on the Client Source-of-Truth Review page (app/generated/client-source-of-truth-review.html) and resolve: ${item}`,
+        human_approval_required: false,
+        source: 'data-quality',
+      }));
     }
 
     // 9. High-value client with medium or low confidence
@@ -405,11 +454,12 @@ function buildHtml(decisions, dataSource, meta) {
     : `<div class="empty-state">No decisions generated — all clients look healthy and data quality is good.</div>`;
 
   return `<!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="current">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Decision Queue — AgencyOS</title>
+  <link rel="stylesheet" href="../theme/agencyos-theme.css" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
@@ -580,9 +630,11 @@ async function main() {
       mrr:                c.mrr,
       client_confidence:  c._meta?.confidence || 'low',
       health_score:       c.health_score,
-      days_since_contact: c.days_since_contact,
+      days_since_opportunity_update: c.days_since_opportunity_update,
+      opportunity_last_updated:      c.opportunity_last_updated,
+      contact_activity_available:    c.contact_activity_available ?? false,
+      contact_risk_confidence:       c.contact_risk_confidence || 'unverified',
       renewal_risk:       c.renewal_risk,
-      last_contact:       c.last_contact,
       meta_matched:       false,
       delivery_risk_flags:  [],
       campaign_risk_flags:  [],
