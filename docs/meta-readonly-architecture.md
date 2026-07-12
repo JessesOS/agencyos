@@ -5,6 +5,14 @@
 *Last updated: 2026-06-30*
 *Status: Architecture defined — live integration not yet implemented*
 
+> **Related project (added 2026-07-12):** there's a separate, complementary project called
+> **Meta Connect** (`~/Master/AI/meta-connect`, `JessesOS/meta-connect`) — a write-capable Claude
+> agent that can create/pause/update campaigns via conversation. This doc's integration is
+> **read-only** (Meta → AgencyOS, for reporting); Meta Connect is **write** (Claude → Meta, for
+> action-taking). They're not duplicates — different directions, different risk profiles. Reuse
+> the same `META_ACCESS_TOKEN` / `META_AD_ACCOUNT_ID` env vars and `test-meta-connection.js`
+> pattern across both once real Meta Developer credentials exist.
+
 ---
 
 ## Why Meta Is the Next Source System
